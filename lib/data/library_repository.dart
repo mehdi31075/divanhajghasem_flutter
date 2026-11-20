@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import '../domain/library.dart';
 import '../domain/content_page.dart';
+import '../domain/announcement.dart';
 import 'legacy_api.dart';
 import 'notebook_database.dart';
 
@@ -119,6 +120,24 @@ class LibraryRepository extends ChangeNotifier {
 
   Future<List<ContentPage>?> cachedPages() async =>
       (await _cached('pages'))?.map(ContentPage.fromJson).toList();
+
+  Future<List<Announcement>?> cachedAnnouncements(String userId) async =>
+      (await _cached('announcements:$userId'))
+          ?.map(Announcement.fromJson)
+          .toList();
+
+  Future<List<Announcement>> refreshAnnouncements(
+    String token,
+    String userId,
+  ) =>
+      _refresh('announcements:$userId', () async {
+        final data = await api.userAnnouncements(token);
+        await _store(
+          'announcements:$userId',
+          data.map((a) => a.toJson()).toList(),
+        );
+        return data;
+      });
 
   Future<List<ContentPage>> refreshPages() => _refresh('pages', () async {
     final pages = await api.pages();

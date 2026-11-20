@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../application/app_config.dart';
 import '../application/notebook_controller.dart';
+import 'announcements_screen.dart';
 import 'categories_screen.dart';
 import 'settings_screen.dart';
 import 'theme.dart';
@@ -18,13 +19,15 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   bool _categoriesVisited = false;
+  bool _announcementsVisited = false;
   bool _supportVisited = false;
 
   void _selectTab(int value) {
     setState(() {
       _tab = value;
       if (value == 1) _categoriesVisited = true;
-      if (value == 2) _supportVisited = true;
+      if (value == 2) _announcementsVisited = true;
+      if (value == 3) _supportVisited = true;
     });
   }
 
@@ -33,7 +36,15 @@ class _HomeShellState extends State<HomeShell> {
     listenable: widget.controller,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: Text([AppConfig.appName, 'دسته‌بندی‌ها', 'پشتیبانی', 'تنظیمات'][_tab]),
+        title: Text(
+          [
+            AppConfig.appName,
+            'دسته‌بندی‌ها',
+            'اعلام‌ها',
+            'پشتیبانی',
+            'تنظیمات',
+          ][_tab],
+        ),
       ),
       body: IndexedStack(
         index: _tab,
@@ -41,9 +52,14 @@ class _HomeShellState extends State<HomeShell> {
           _Home(
             controller: widget.controller,
             onCategories: () => _selectTab(1),
+            onAnnouncements: () => _selectTab(2),
           ),
           if (_categoriesVisited)
             CategoriesScreen(controller: widget.controller, embedded: true)
+          else
+            const SizedBox.shrink(),
+          if (_announcementsVisited)
+            AnnouncementsScreen(controller: widget.controller)
           else
             const SizedBox.shrink(),
           if (_supportVisited)
@@ -70,6 +86,12 @@ class _HomeShellState extends State<HomeShell> {
             label: 'دسته‌بندی‌ها',
           ),
           NavigationDestination(
+            key: Key('announcements-tab'),
+            icon: Icon(Icons.campaign_outlined),
+            selectedIcon: Icon(Icons.campaign),
+            label: 'اعلام‌ها',
+          ),
+          NavigationDestination(
             key: Key('support-tab'),
             icon: Icon(Icons.support_agent_outlined),
             selectedIcon: Icon(Icons.support_agent),
@@ -87,9 +109,15 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class _Home extends StatelessWidget {
-  const _Home({required this.controller, required this.onCategories});
+  const _Home({
+    required this.controller,
+    required this.onCategories,
+    required this.onAnnouncements,
+  });
   final NotebookController controller;
   final VoidCallback onCategories;
+  final VoidCallback onAnnouncements;
+
   @override
   Widget build(BuildContext context) => PageBody(
     children: [
@@ -103,7 +131,6 @@ class _Home extends StatelessWidget {
                   AppConfig.welcomeMessage,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                const Text('دسته‌بندی‌ها و مطالب را مرور کنید.'),
               ],
             ),
           ),
@@ -123,9 +150,14 @@ class _Home extends StatelessWidget {
       ),
       ActionCard(
         title: AppConfig.categoriesTitle,
-        subtitle: 'از میان دسته‌های تصویری انتخاب کنید',
         icon: Icons.auto_stories_outlined,
         onTap: onCategories,
+      ),
+      ActionCard(
+        key: const Key('announcements-card'),
+        title: 'اعلام‌ها',
+        icon: Icons.campaign_outlined,
+        onTap: onAnnouncements,
       ),
       for (final page in const [
         ('first-talk', 'سخن اول', Icons.bookmark_border),
@@ -147,12 +179,6 @@ class _Home extends StatelessWidget {
             ),
           ),
         ),
-      SoftMessage(
-        title: AppConfig.readerTitle,
-        message:
-            'مطالب از ${AppConfig.appName} بارگذاری می‌شوند و پس از باز شدن، برای مطالعهٔ بدون اینترنت هم در دسترس‌اند.',
-        icon: Icons.auto_stories_outlined,
-      ),
     ],
   );
 }

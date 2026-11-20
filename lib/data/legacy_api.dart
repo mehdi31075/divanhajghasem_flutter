@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../domain/library.dart';
 import '../application/site_urls.dart';
 import '../domain/content_page.dart';
+import '../domain/announcement.dart';
 
 class LegacyApi {
   LegacyApi({
@@ -238,6 +239,33 @@ class LegacyApi {
     return (decoded['messages'] as List)
         .whereType<Map<String, dynamic>>()
         .toList();
+  }
+
+  Future<List<Announcement>> userAnnouncements(String token) async {
+    final url = _supportUrl('user_announcements');
+    final response = await client
+        .get(
+          url,
+          headers: {
+            'accept': 'application/json',
+            'authorization': 'Bearer $token',
+          },
+        )
+        .timeout(timeout);
+    final decoded = _decodeMobileResponse(
+      response,
+      'دریافت اعلام‌ها انجام نشد.',
+    );
+    final list = decoded['announcements'];
+    if (list is! List) {
+      throw const FormatException('فهرست اعلام‌ها معتبر نیست.');
+    }
+    return list.map((item) {
+      if (item is! Map<String, dynamic>) {
+        throw const FormatException('اعلام نامعتبر است.');
+      }
+      return Announcement.fromJson(item);
+    }).toList();
   }
 
   Future<void> logoutSupport(String token) async {

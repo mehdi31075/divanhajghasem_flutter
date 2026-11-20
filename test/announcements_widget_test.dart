@@ -1,0 +1,156 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:hajqasem_app/application/notebook_controller.dart';
+import 'package:hajqasem_app/data/legacy_api.dart';
+import 'package:hajqasem_app/data/notebook_database.dart';
+import 'package:hajqasem_app/ui/announcements_screen.dart';
+import 'package:hajqasem_app/ui/announcement_reader_screen.dart';
+import 'package:hajqasem_app/ui/theme.dart';
+
+Widget testApp(Widget home) => MaterialApp(
+  locale: const Locale('fa'),
+  supportedLocales: const [Locale('fa')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: notebookTheme(),
+  home: home,
+);
+
+void main() {
+  sqfliteFfiInit();
+
+  testWidgets(
+    'unauthenticated user sees prompt and can open login dialog',
+    (tester) async {
+      final database = (await tester.runAsync(
+        () => NotebookDatabase.open(
+          path: inMemoryDatabasePath,
+          factory: databaseFactoryFfi,
+        ),
+      ))!;
+      final controller = NotebookController(
+        database,
+        api: LegacyApi(
+          client: MockClient((_) async => http.Response('{"ok": true}', 200)),
+        ),
+      );
+      await tester.runAsync(controller.load);
+
+      await tester.pumpWidget(
+        testApp(AnnouncementsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('اعلام‌ها و اخبار مهم'), findsOneWidget);
+      expect(find.text('ورود به حساب کاربری'), findsOneWidget);
+
+      await tester.tap(find.text('ورود به حساب کاربری'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('account-mobile')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await tester.runAsync(database.close);
+    },
+  );
+
+  testWidgets(
+    'authenticated user sees announcements list and can read details',
+    (tester) async {
+      final token = List.filled(64, 'a').join();
+      final database = (await tester.runAsync(
+        () => NotebookDatabase.open(
+          path: inMemoryDatabasePath,
+          factory: databaseFactoryFfi,
+        ),
+      ))!;
+      final controller = NotebookController(
+        database,
+        api: LegacyApi(
+          client: MockClient((request) async {
+            final action = request.url.queryParameters['action'];
+            if (action == 'user_me') {
+              return http.Response.bytes(
+                utf8.encode(
+                  jsonEncode({
+                    'ok': true,
+                    'user': {
+                      'id': 10,
+                      'name': 'کاربر دیوان',
+                      'mobile': '+989123456789',
+                    },
+                  }),
+                ),
+                200,
+              );
+            }
+            if (action == 'user_announcements') {
+              expect(request.headers['authorization'], 'Bearer $token');
+              return http.Response.bytes(
+                utf8.encode(
+                  jsonEncode({
+                    'ok': true,
+                    'announcements': [
+                      {
+                        'id': '1',
+                        'title': 'مراسم هفتگی هیئت',
+                        'subtitle': 'پنج‌شنبه ساعت ۲۰',
+                        'description':
+                            '<p>متن اعلامیه در دیوان انصارالحسین(ع)</p>',
+                        'created_at': '2026-11-20T10:00:00Z',
+                        'updated_at': '2026-11-20T10:00:00Z',
+                      },
+                    ],
+                  }),
+                ),
+                200,
+              );
+            }
+            return http.Response('{"ok": true}', 200);
+          }),
+        ),
+      );
+
+      await tester.runAsync(controller.load);
+      controller.accountToken = token;
+      controller.accountUser = {
+        'id': 10,
+        'name': 'کاربر دیوان',
+        'mobile': '+989123456789',
+      };
+
+      await tester.pumpWidget(
+        testApp(AnnouncementsScreen(controller: controller)),
+      );
+      await tester.pump();
+      await tester.runAsync(controller.cachedAnnouncements);
+      await tester.pump();
+      await tester.runAsync(controller.refreshAnnouncements);
+      await tester.pumpAndSettle();
+
+      expect(find.text('مراسم هفتگی هیئت'), findsOneWidget);
+      expect(find.text('پنج‌شنبه ساعت ۲۰'), findsOneWidget);
+
+      await tester.tap(find.text('مراسم هفتگی هیئت'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementReaderScreen), findsOneWidget);
+      expect(
+        find.textContaining(
+          'متن اعلامیه در دیوان انصارالحسین(ع)',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await tester.runAsync(database.close);
+    },
+  );
+}

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/notebook_database.dart';
 import '../domain/note.dart';
 import '../domain/library.dart';
+import '../domain/announcement.dart';
 import '../data/legacy_api.dart';
 import '../data/library_repository.dart';
 import '../data/post_api.dart';
@@ -120,6 +121,25 @@ class NotebookController extends ChangeNotifier {
     accountToken = null;
     accountUser = null;
     notifyListeners();
+  }
+
+  Future<List<Announcement>?> cachedAnnouncements() async {
+    final user = accountUser;
+    final userId = user?['id']?.toString();
+    if (userId == null) return null;
+    return library.cachedAnnouncements(userId);
+  }
+
+  Future<List<Announcement>> refreshAnnouncements() async {
+    final token = accountToken;
+    if (token == null) {
+      throw Exception('برای مشاهدهٔ اعلام‌ها، ابتدا وارد حساب کاربری شوید.');
+    }
+    if (accountUser == null) {
+      await refreshAccount();
+    }
+    final userId = accountUser?['id']?.toString() ?? '';
+    return library.refreshAnnouncements(token, userId);
   }
 
   /// Re-read personal notes when the notes tab becomes visible. This keeps
