@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hajqasem_app/application/notebook_controller.dart';
 import 'package:hajqasem_app/data/legacy_api.dart';
 import 'package:hajqasem_app/data/notebook_database.dart';
+import 'package:hajqasem_app/ui/account_login_dialog.dart';
 import 'package:hajqasem_app/ui/announcements_screen.dart';
 import 'package:hajqasem_app/ui/announcement_reader_screen.dart';
 import 'package:hajqasem_app/ui/theme.dart';
@@ -52,6 +53,68 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('account-mobile')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await tester.runAsync(database.close);
+    },
+  );
+
+  testWidgets(
+    'mobile field displays in Persian digits but sends English digits to server',
+    (tester) async {
+      String? sentMobile;
+      final database = (await tester.runAsync(
+        () => NotebookDatabase.open(
+          path: inMemoryDatabasePath,
+          factory: databaseFactoryFfi,
+        ),
+      ))!;
+      final controller = NotebookController(
+        database,
+        api: LegacyApi(
+          client: MockClient((request) async {
+            final action = request.url.queryParameters['action'];
+            if (action == 'user_start') {
+              sentMobile = request.bodyFields['mobile'];
+              return http.Response.bytes(
+                utf8.encode(
+                  jsonEncode({
+                    'ok': true,
+                    'challenge_id': List.filled(64, 'c').join(),
+                    'test_otp': '123456',
+                    'mode': 'register',
+                  }),
+                ),
+                200,
+              );
+            }
+            return http.Response('{"ok": true}', 200);
+          }),
+        ),
+      );
+      await tester.runAsync(controller.load);
+
+      await tester.pumpWidget(
+        testApp(AccountLoginDialog(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      final mobileField = find.byKey(const Key('account-mobile'));
+      // Enter English digits
+      await tester.enterText(mobileField, '09123456789');
+      await tester.pumpAndSettle();
+
+      // UI must display in Persian digits
+      final textFormField = tester.widget<TextFormField>(mobileField);
+      expect(textFormField.controller!.text, '۰۹۱۲۳۴۵۶۷۸۹');
+
+      // Submit
+      await tester.tap(find.byKey(const Key('account-request-otp')));
+      await tester.pumpAndSettle();
+
+      // Server must receive English digits
+      expect(sentMobile, '09123456789');
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();

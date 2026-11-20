@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../application/notebook_controller.dart';
 
@@ -217,6 +218,9 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                   maxLength: 16,
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.left,
+                  inputFormatters: const [
+                    PersianDigitsTextInputFormatter(),
+                  ],
                   validator: _validateMobile,
                   decoration: const InputDecoration(
                     labelText: 'شمارهٔ موبایل',
@@ -258,6 +262,9 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                       maxLength: 6,
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.center,
+                      inputFormatters: const [
+                        PersianDigitsTextInputFormatter(),
+                      ],
                       validator: _validateOtp,
                       decoration: const InputDecoration(
                         labelText: 'کد شش‌رقمی',
@@ -356,4 +363,43 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
       ),
     ],
   );
+}
+
+class PersianDigitsTextInputFormatter extends TextInputFormatter {
+  const PersianDigitsTextInputFormatter();
+
+  static const _persianDigits = [
+    '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹',
+  ];
+
+  static String toPersianDigits(String text) {
+    final buffer = StringBuffer();
+    for (int i = 0; i < text.length; i++) {
+      final code = text.codeUnitAt(i);
+      // ASCII 0-9
+      if (code >= 48 && code <= 57) {
+        buffer.write(_persianDigits[code - 48]);
+      }
+      // Arabic-Indic ٠-٩
+      else if (code >= 1632 && code <= 1641) {
+        buffer.write(_persianDigits[code - 1632]);
+      } else {
+        buffer.write(text[i]);
+      }
+    }
+    return buffer.toString();
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final converted = toPersianDigits(newValue.text);
+    return newValue.copyWith(
+      text: converted,
+      selection: newValue.selection,
+      composing: TextRange.empty,
+    );
+  }
 }
