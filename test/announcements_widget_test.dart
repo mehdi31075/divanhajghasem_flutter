@@ -301,8 +301,8 @@ void main() {
       expect(requestedAid, '1');
       expect(find.text('نظرات (۲)'), findsOneWidget);
       expect(find.text('رضا محمدی'), findsOneWidget);
-      expect(find.text('مدیر هیئت'), findsOneWidget);
-      expect(find.text('مدیر'), findsOneWidget);
+      expect(find.text('پشتیبانی دیوان انصارالحسین(ع)'), findsOneWidget);
+      expect(find.text('پشتیبان دیوان'), findsOneWidget);
       expect(find.text('سلام و خداقوت، زمان دقیق برنامه مشخصه؟'), findsOneWidget);
       expect(find.text('سلام، از ساعت ۲۰ شروع مراسم است.'), findsOneWidget);
 

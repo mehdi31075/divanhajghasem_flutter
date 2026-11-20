@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import '../application/app_config.dart';
 import '../application/notebook_controller.dart';
 import '../domain/announcement.dart';
 import '../domain/library.dart' show plainHtml;
@@ -126,8 +127,12 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
   }
 
   void _startReply(Map<String, dynamic> comment) {
+    final replyCopy = Map<String, dynamic>.from(comment);
+    if (replyCopy['user_is_admin'] == true) {
+      replyCopy['user_name'] = AppConfig.supportLabel;
+    }
     setState(() {
-      _replyingTo = comment;
+      _replyingTo = replyCopy;
     });
     _commentFocus.requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -314,6 +319,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
   }
 
   Widget _buildCommentComposer() {
+    final isAccountAdmin = widget.controller.accountUser?['is_admin'] == true;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -324,6 +330,30 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (isAccountAdmin && _replyingTo == null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: NotebookColors.teal.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.support_agent_rounded, size: 16, color: NotebookColors.teal),
+                  SizedBox(width: 6),
+                  Text(
+                    'ارسال در نقش پشتیبان دیوان انصارالحسین(ع)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: NotebookColors.teal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (_replyingTo != null) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -338,7 +368,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'پاسخ به ${_replyingTo!['user_name'] ?? 'کاربر'}',
+                      'پاسخ به ${_replyingTo!['user_is_admin'] == true ? AppConfig.supportLabel : (_replyingTo!['user_name'] ?? 'کاربر')}',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -369,7 +399,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
             decoration: InputDecoration(
               hintText: _replyingTo != null
                   ? 'پاسخ خود را بنویسید…'
-                  : 'نظر خود را بنویسید…',
+                  : (isAccountAdmin ? 'پاسخ پشتیبان دیوان را بنویسید…' : 'نظر خود را بنویسید…'),
               counterText: '',
               filled: true,
               fillColor: NotebookColors.soft.withValues(alpha: 0.35),
@@ -404,7 +434,9 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
               label: Text(
                 _sendingComment
                     ? 'در حال ارسال…'
-                    : (_replyingTo != null ? 'ارسال پاسخ' : 'ارسال نظر'),
+                    : (_replyingTo != null
+                        ? (isAccountAdmin ? 'ارسال پاسخ پشتیبان' : 'ارسال پاسخ')
+                        : (isAccountAdmin ? 'ارسال نظر (پشتیبان دیوان)' : 'ارسال نظر')),
               ),
             ),
           ),
@@ -414,8 +446,8 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
   }
 
   Widget _buildCommentTile(Map<String, dynamic> c, {bool isReply = false}) {
-    final userName = c['user_name']?.toString() ?? 'کاربر';
     final isAdmin = c['user_is_admin'] == true;
+    final userName = isAdmin ? AppConfig.supportLabel : (c['user_name']?.toString() ?? 'کاربر');
     final text = c['comment']?.toString() ?? '';
     final createdAt = c['created_at']?.toString() ?? '';
     final date = createdAt.isNotEmpty
@@ -446,8 +478,8 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isAdmin ? Icons.shield_outlined : Icons.person_outline,
-                  size: 15,
+                  isAdmin ? Icons.support_agent_rounded : Icons.person_outline,
+                  size: 16,
                   color: isAdmin ? Colors.white : NotebookColors.teal,
                 ),
               ),
@@ -477,7 +509,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: const Text(
-                          'مدیر',
+                          'پشتیبان دیوان',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,

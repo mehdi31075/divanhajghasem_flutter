@@ -182,7 +182,7 @@ class _SupportScreenState extends State<SupportScreen> {
           children: [
             Expanded(
               child: Text(
-                isAdmin ? 'درخواست‌های کاربران (مدیریت)' : 'درخواست‌های من',
+                isAdmin ? 'درخواست‌های کاربران (پشتیبانی دیوان)' : 'درخواست‌های من',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
@@ -210,7 +210,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 _composerOpen = true;
               }),
               icon: const Icon(Icons.add),
-              label: Text(isAdmin ? 'ثبت پیام جدید' : 'درخواست جدید'),
+              label: Text(isAdmin ? 'ثبت پیام پشتیبان' : 'درخواست جدید'),
             ),
           ),
       ],
@@ -225,7 +225,7 @@ class _SupportScreenState extends State<SupportScreen> {
         child: Row(
           children: [
             Icon(
-              isAdmin ? Icons.admin_panel_settings_outlined : Icons.person_outline,
+              isAdmin ? Icons.support_agent_rounded : Icons.person_outline,
               color: NotebookColors.teal,
             ),
             const SizedBox(width: 10),
@@ -247,7 +247,7 @@ class _SupportScreenState extends State<SupportScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
-                        'مدیر سیستم',
+                        'پشتیبان دیوان',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -556,7 +556,7 @@ class _TicketReplyComposerState extends State<_TicketReplyComposer> {
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.right,
           decoration: InputDecoration(
-            hintText: widget.isAdmin ? 'پاسخ مدیر به این گفت‌وگو…' : 'پاسخ شما به این گفتگو…',
+            hintText: widget.isAdmin ? 'پاسخ پشتیبان دیوان به این گفت‌وگو…' : 'پاسخ شما به این گفتگو…',
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
@@ -580,7 +580,7 @@ class _TicketReplyComposerState extends State<_TicketReplyComposer> {
             label: Text(
               _sending
                   ? 'در حال ارسال…'
-                  : (widget.isAdmin ? 'ارسال پاسخ مدیر' : 'ارسال پاسخ'),
+                  : (widget.isAdmin ? 'ارسال پاسخ پشتیبان' : 'ارسال پاسخ'),
             ),
           ),
         ),
