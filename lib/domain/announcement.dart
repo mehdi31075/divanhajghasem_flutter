@@ -7,6 +7,7 @@ class Announcement {
     required this.createdAt,
     required this.updatedAt,
     this.isPublic = false,
+    this.icon = 'campaign',
   });
 
   final String id;
@@ -16,6 +17,7 @@ class Announcement {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isPublic;
+  final String icon;
 
   factory Announcement.fromJson(Map<String, dynamic> json) {
     final id = json['id']?.toString() ?? '';
@@ -27,6 +29,7 @@ class Announcement {
     final isPublic = json['is_public'] == true ||
         json['is_public'] == 1 ||
         json['is_public'] == '1';
+    final icon = json['icon'] as String? ?? 'campaign';
 
     return Announcement(
       id: id,
@@ -36,6 +39,7 @@ class Announcement {
       createdAt: DateTime.tryParse(createdStr ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(updatedStr ?? '') ?? DateTime.now(),
       isPublic: isPublic,
+      icon: icon.isEmpty ? 'campaign' : icon,
     );
   }
 
@@ -45,6 +49,7 @@ class Announcement {
     'subtitle': subtitle,
     'description': htmlBody,
     'is_public': isPublic,
+    'icon': icon,
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
   };

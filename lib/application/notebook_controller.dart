@@ -57,6 +57,9 @@ class NotebookController extends ChangeNotifier {
     } catch (_) {
       categories = [];
     }
+    try {
+      await cachedPublicAnnouncements();
+    } catch (_) {}
     lastNoteId = await database.preference('last_note');
     textSize = _snapReadingTextSize(
       double.tryParse(await database.preference('font_size') ?? '') ?? 24,

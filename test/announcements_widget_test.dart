@@ -359,7 +359,7 @@ void main() {
       final size = tester.getSize(firstTalk);
       expect(size.height, greaterThanOrEqualTo(76.0));
 
-      // Test dynamic public announcement from server
+      // Test dynamic public announcement from server with custom icon
       controller.publicAnnouncements = [
         Announcement(
           id: '99',
@@ -367,6 +367,7 @@ void main() {
           subtitle: 'برای عموم علاقه‌مندان',
           htmlBody: '<p>متن پیام عمومی</p>',
           isPublic: true,
+          icon: 'event',
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         ),
@@ -379,6 +380,10 @@ void main() {
       expect(customCard, findsOneWidget);
       expect(find.text('اطلاعیه عمومی مهم'), findsOneWidget);
       expect(find.text('برای عموم علاقه‌مندان'), findsOneWidget);
+      expect(
+        find.descendant(of: customCard, matching: find.byIcon(Icons.event_rounded)),
+        findsOneWidget,
+      );
 
       await tester.tap(customCard);
       await tester.pump();
