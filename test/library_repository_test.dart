@@ -29,6 +29,30 @@ void main() {
   });
 
   test(
+    'domain migration preserves offline cache until refreshed from new server',
+    () async {
+      final oldApi = LegacyApi(
+        endpoint: Uri.parse('http://divanhajghasem.ir/index.php/api.php'),
+        client: MockClient((_) async => apiResponse([categoryJson()])),
+      );
+      addTearDown(oldApi.close);
+      await LibraryRepository(database, oldApi).refreshCategories();
+      final newApi = LegacyApi(
+        client: MockClient(
+          (_) async => apiResponse([
+            {...categoryJson(), 'category_name': 'جدید'},
+          ]),
+        ),
+      );
+      addTearDown(newApi.close);
+      final repository = LibraryRepository(database, newApi);
+      expect((await repository.cachedCategories())!.single.name, 'دستهٔ فارسی');
+      await repository.refreshCategories();
+      expect((await repository.cachedCategories())!.single.name, 'جدید');
+    },
+  );
+
+  test(
     'downloaded HTML survives restart and failed refresh; local edits are untouched',
     () async {
       var online = true;

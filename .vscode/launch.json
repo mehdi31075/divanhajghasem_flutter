@@ -29,7 +29,7 @@
         "--wasm",
         "--no-pub",
         "--no-web-resources-cdn",
-        "--dart-define=DIVAN_API_URL=https://divanhajghasem.ir/mobile-api.php"
+        "--dart-define=DIVAN_API_URL=https://divanansar.ir/mobile-api.php"
       ]
     },
     {

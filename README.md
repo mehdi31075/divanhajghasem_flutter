@@ -22,7 +22,7 @@ flutter build web --debug --no-wasm-dry-run --no-web-resources-cdn
 
 </div>
 
-Flutter از مسیر `http://divanhajghasem.ir/index.php/api.php` به route لاراول می‌رسد؛ این مسیر در بررسی زنده JSON کامل دسته‌ها را برگرداند. مسیر فیزیکی قدیمی `/api.php` روی همین هاست در میانهٔ JSON متوقف می‌شود و برای Flutter استفاده نمی‌شود؛ مسیر قدیمی برای APK اندروید دست‌نخورده می‌ماند. صفحه‌های معرفی نیز از `/index.php/pages.php` دریافت می‌شوند. SQLite وب در IndexedDB ذخیره می‌شود؛ پاک‌کردن داده‌های سایت یا استفاده از مرورگر دیگر، نوشته‌های این مرورگر را در دسترس قرار نمی‌دهد.
+Flutter از مسیر `https://divanansar.ir/index.php/api.php` به route لاراول می‌رسد؛ این مسیر در بررسی زنده JSON کامل دسته‌ها را برگرداند. مسیر فیزیکی قدیمی `/api.php` روی همین هاست در میانهٔ JSON متوقف می‌شود و برای Flutter استفاده نمی‌شود؛ مسیر قدیمی برای APK اندروید دست‌نخورده می‌ماند. صفحه‌های معرفی نیز از `/index.php/pages.php` دریافت می‌شوند. SQLite وب در IndexedDB ذخیره می‌شود؛ پاک‌کردن داده‌های سایت یا استفاده از مرورگر دیگر، نوشته‌های این مرورگر را در دسترس قرار نمی‌دهد.
 
 برای پیش‌نمایش توسعه‌ای در VS Code، تنظیم `دیوان (web با CORS توسعه‌ای)` در `.vscode/launch.json` مرورگر Chrome را با `--disable-web-security` باز می‌کند. این فقط برای توسعهٔ محلی است و نباید برای استفادهٔ عمومی یا انتشار به کار رود.
 
@@ -121,7 +121,7 @@ endpoint نوشتن، عنوان فرعی را الزامی می‌داند. ت�
 
 ```sh
 flutter run -d chrome --wasm --no-web-resources-cdn \
-  --dart-define=DIVAN_API_URL=https://divanhajghasem.ir/mobile-api.php
+  --dart-define=DIVAN_API_URL=https://divanansar.ir/mobile-api.php
 ```
 
 </div>

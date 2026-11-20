@@ -5,6 +5,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:video_player/video_player.dart';
 import 'package:html/parser.dart' as html;
 import '../application/app_config.dart';
+import '../application/site_urls.dart';
 import '../application/notebook_controller.dart';
 import '../domain/library.dart';
 import '../domain/jalali_date.dart';
@@ -32,34 +33,13 @@ String readableHtml(String source, Uri baseUrl) {
     final parsed = Uri.tryParse(cleaned);
     if (parsed == null) return null;
 
-    if (parsed.isAbsolute) {
-      if (parsed.host == 'localhost' ||
-          parsed.host == '127.0.0.1' ||
-          parsed.host == 'divanhajghasem.ir') {
-        final safePath = parsed.path.replaceAll(
-          '/index.php/upload/',
-          '/upload/',
-        );
-        return Uri(
-          scheme: parsed.scheme,
-          host:
-              parsed.host == 'divanhajghasem.ir'
-                  ? 'divanhajghasem.ir'
-                  : siteOrigin.host,
-          port: parsed.host == 'divanhajghasem.ir' ? null : siteOrigin.port,
-          path: safePath.startsWith('/') ? safePath : '/$safePath',
-          query: parsed.hasQuery ? parsed.query : null,
-        );
-      }
-      return parsed;
-    }
+    if (parsed.isAbsolute) return SiteUrls.media(parsed, siteOrigin);
 
-    final path =
-        cleaned.startsWith('/')
-            ? cleaned
-            : cleaned.startsWith('upload/')
-            ? '/$cleaned'
-            : '/upload/$cleaned';
+    final path = cleaned.startsWith('/')
+        ? cleaned
+        : cleaned.startsWith('upload/')
+        ? '/$cleaned'
+        : '/upload/$cleaned';
     return siteOrigin.replace(path: path);
   }
 
@@ -227,8 +207,12 @@ class _LibraryReaderScreenState extends State<LibraryReaderScreen> {
                   child: Text(plainHtml(widget.article.subtitle)),
                 ),
               const SizedBox(height: 16),
-              Text('تاریخ ایجاد: ${_articleDate(widget.article.createdAt, widget.controller.dateService)}'),
-              Text('آخرین ویرایش: ${_articleDate(widget.article.updatedAt, widget.controller.dateService)}'),
+              Text(
+                'تاریخ ایجاد: ${_articleDate(widget.article.createdAt, widget.controller.dateService)}',
+              ),
+              Text(
+                'آخرین ویرایش: ${_articleDate(widget.article.updatedAt, widget.controller.dateService)}',
+              ),
               const SizedBox(height: 6),
               Text(
                 'بازدید: $_viewCount',
@@ -402,11 +386,7 @@ String _articleDate(DateTime? value, [JalaliDateService? service]) {
 }
 
 class _InlineImageViewer extends StatefulWidget {
-  const _InlineImageViewer({
-    super.key,
-    required this.url,
-    required this.alt,
-  });
+  const _InlineImageViewer({super.key, required this.url, required this.alt});
 
   final Uri url;
   final String alt;
@@ -426,10 +406,7 @@ class _InlineImageViewerState extends State<_InlineImageViewer> {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxHeight: 520,
-              minHeight: 180,
-            ),
+            constraints: const BoxConstraints(maxHeight: 520, minHeight: 180),
             child: AspectRatio(
               aspectRatio: 16 / 9,
               child: ClipRRect(
@@ -485,4 +462,3 @@ class _InlineImageViewerState extends State<_InlineImageViewer> {
     );
   }
 }
-

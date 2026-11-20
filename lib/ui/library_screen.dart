@@ -55,11 +55,6 @@ class _CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = plainHtml(category.name);
     final targetUrl = image;
-    final webUrl = (targetUrl != null &&
-            targetUrl.host == 'divanhajghasem.ir' &&
-            targetUrl.scheme == 'http')
-        ? targetUrl.replace(scheme: 'https')
-        : targetUrl;
 
     return Semantics(
       button: true,
@@ -81,34 +76,34 @@ class _CategoryCard extends StatelessWidget {
                     child: targetUrl == null
                         ? const _CategoryImagePlaceholder()
                         : (kIsWeb
-                            ? (platformWebImage(
-                                  url: webUrl!,
-                                  alt: name,
+                              ? (platformWebImage(
+                                      url: targetUrl,
+                                      alt: name,
+                                      fit: BoxFit.contain,
+                                    ) ??
+                                    const _CategoryImagePlaceholder())
+                              : Image.network(
+                                  targetUrl.toString(),
+                                  webHtmlElementStrategy:
+                                      WebHtmlElementStrategy.prefer,
+                                  // Category artwork can contain lettering; show it whole.
                                   fit: BoxFit.contain,
-                                ) ??
-                                const _CategoryImagePlaceholder())
-                            : Image.network(
-                                targetUrl.toString(),
-                                webHtmlElementStrategy:
-                                    WebHtmlElementStrategy.prefer,
-                                // Category artwork can contain lettering; show it whole.
-                                fit: BoxFit.contain,
-                                excludeFromSemantics: true,
-                                loadingBuilder: (context, child, progress) =>
-                                    progress == null
-                                    ? child
-                                    : const Center(
-                                        child: SizedBox(
-                                          width: 28,
-                                          height: 28,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
+                                  excludeFromSemantics: true,
+                                  loadingBuilder: (context, child, progress) =>
+                                      progress == null
+                                      ? child
+                                      : const Center(
+                                          child: SizedBox(
+                                            width: 28,
+                                            height: 28,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                errorBuilder: (_, _, _) =>
-                                    const _CategoryImagePlaceholder(),
-                              )),
+                                  errorBuilder: (_, _, _) =>
+                                      const _CategoryImagePlaceholder(),
+                                )),
                   ),
                 ),
                 Expanded(

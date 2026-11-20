@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../domain/library.dart';
+import '../application/site_urls.dart';
 import '../domain/content_page.dart';
 
 class LegacyApi {
@@ -14,7 +15,7 @@ class LegacyApi {
            Uri.parse(
              const String.fromEnvironment(
                'DIVAN_API_URL',
-               defaultValue: 'http://divanhajghasem.ir/index.php/api.php',
+               defaultValue: 'https://divanansar.ir/index.php/api.php',
              ),
            );
 
@@ -204,8 +205,7 @@ class LegacyApi {
     String token,
     String ticketId,
     String message,
-  ) =>
-      submitSupportMessage(token, message, ticketId: ticketId);
+  ) => submitSupportMessage(token, message, ticketId: ticketId);
 
   Future<List<Map<String, dynamic>>> supportMessages(String token) async {
     final url = _supportUrl('support_mine');
@@ -283,12 +283,7 @@ class LegacyApi {
         .replaceAll('index.php/upload/', 'upload/');
     final parsed = Uri.tryParse(path);
     final uri = parsed?.isAbsolute == true
-        ? (parsed!.host == 'divanhajghasem.ir' &&
-                parsed.path.contains('/index.php/upload/')
-            ? parsed.replace(
-                path: parsed.path.replaceAll('/index.php/upload/', '/upload/'),
-              )
-            : parsed)
+        ? SiteUrls.media(parsed!, endpoint)
         : Uri(
             scheme: endpoint.scheme,
             host: endpoint.host,

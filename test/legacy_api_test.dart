@@ -49,7 +49,7 @@ void main() {
     expect(categories.single.name, 'دستهٔ فارسی');
     expect(
       api.categoryImage(categories.single).toString(),
-      'http://divanhajghasem.ir/upload/category/cover.png',
+      'https://divanansar.ir/upload/category/cover.png',
     );
     expect(
       api
@@ -61,7 +61,7 @@ void main() {
             ),
           )
           .toString(),
-      'http://divanhajghasem.ir/upload/category/cover.png',
+      'https://divanansar.ir/upload/category/cover.png',
     );
     expect(
       api
@@ -73,7 +73,7 @@ void main() {
             ),
           )
           .toString(),
-      'http://divanhajghasem.ir/upload/category/cover.png',
+      'https://divanansar.ir/upload/category/cover.png',
     );
     expect(
       api
@@ -81,11 +81,12 @@ void main() {
             const LibraryCategory(
               id: '61',
               name: 'دستهٔ فارسی',
-              image: 'http://divanhajghasem.ir/index.php/upload/category/cover.png',
+              image:
+                  'http://divanhajghasem.ir/index.php/upload/category/cover.png',
             ),
           )
           .toString(),
-      'http://divanhajghasem.ir/upload/category/cover.png',
+      'https://divanansar.ir/upload/category/cover.png',
     );
     expect(paths.map((p) => p.query), [
       '',
@@ -147,7 +148,7 @@ void main() {
       final requests = <http.Request>[];
       final token = List.filled(64, 'a').join();
       final api = LegacyApi(
-        endpoint: Uri.parse('http://divanhajghasem.ir/index.php/api.php'),
+        endpoint: Uri.parse('https://divanansar.ir/index.php/api.php'),
         client: MockClient((request) async {
           requests.add(request);
           final action = request.url.queryParameters['action'];
@@ -201,7 +202,13 @@ void main() {
       await api.submitSupportReply(token, '42', 'پاسخ کاربر به تیکت');
       expect((await api.supportMessages(token)).single['reply'], 'پاسخ مدیر');
       await api.logoutSupport(token);
-      expect(requests.where((r) => r.url.queryParameters['action'] == 'support_send').last.bodyFields['ticket_id'], '42');
+      expect(
+        requests
+            .where((r) => r.url.queryParameters['action'] == 'support_send')
+            .last
+            .bodyFields['ticket_id'],
+        '42',
+      );
       expect(requests.map((request) => request.url.scheme).toSet(), {'https'});
       expect(requests.map((request) => request.url.path).toSet(), {
         '/index.php/mobile-api.php',

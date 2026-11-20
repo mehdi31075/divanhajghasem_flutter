@@ -44,11 +44,27 @@ class LibraryRepository extends ChangeNotifier {
   }
 
   Future<List<Map<String, dynamic>>?> _cached(String resource) async {
-    final rows = await database.db.query(
+    var rows = await database.db.query(
       'library_cache',
       where: 'cache_key = ?',
       whereArgs: [_key(resource)],
     );
+    // Keep previously downloaded content available during the domain move,
+    // even if the first launch of the updated app is offline.
+    if (rows.isEmpty && api.endpoint.host == 'divanansar.ir') {
+      for (final oldEndpoint in [
+        'http://divanhajghasem.ir/index.php/api.php',
+        'https://divanhajghasem.ir/index.php/api.php',
+        'https://divanhajghasem.ir/mobile-api.php',
+      ]) {
+        rows = await database.db.query(
+          'library_cache',
+          where: 'cache_key = ?',
+          whereArgs: ['$oldEndpoint::$resource'],
+        );
+        if (rows.isNotEmpty) break;
+      }
+    }
     if (rows.isEmpty) return null;
     return (jsonDecode(rows.single['payload']! as String) as List)
         .cast<Map<String, dynamic>>();

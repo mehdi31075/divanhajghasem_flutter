@@ -90,7 +90,7 @@ void main() {
       );
       expect(
         (image.image as NetworkImage).url,
-        'http://divanhajghasem.ir/upload/category/cover.png',
+        'https://divanansar.ir/upload/category/cover.png',
       );
 
       await tester.enterText(find.byType(TextField), 'دوم');
@@ -148,7 +148,7 @@ void main() {
       final content = readableHtml(
         '<p style="font-size:10px;text-align:center"><strong>متن</strong><br>دوم</p>'
         '<script>ignored</script><img src="file:///private/example"><img src="upload/a.png">',
-        Uri.parse('http://divanhajghasem.ir/api.php'),
+        Uri.parse('https://divanansar.ir/api.php'),
       );
       final document = html.parseFragment(content);
       expect(document.querySelector('strong')!.text, 'متن');
@@ -157,7 +157,7 @@ void main() {
       expect(content, isNot(contains('font-size')));
       expect(content, isNot(contains('script')));
       expect(content, isNot(contains('file:')));
-      expect(content, contains('http://divanhajghasem.ir/upload/a.png'));
+      expect(content, contains('https://divanansar.ir/upload/a.png'));
     },
   );
 

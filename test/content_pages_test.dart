@@ -39,7 +39,7 @@ void main() {
         client: MockClient((request) async {
           expect(
             request.url.toString(),
-            'http://divanhajghasem.ir/index.php/pages.php',
+            'https://divanansar.ir/index.php/pages.php',
           );
           expect(request.headers.containsKey('authorization'), false);
           return response(records);
