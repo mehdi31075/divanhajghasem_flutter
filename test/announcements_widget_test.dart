@@ -264,6 +264,16 @@ void main() {
                         'comment': 'سلام، از ساعت ۲۰ شروع مراسم است.',
                         'created_at': '2026-11-20T10:05:00Z',
                       },
+                      {
+                        'id': '103',
+                        'announcement_id': '1',
+                        'user_id': '5',
+                        'user_name': 'رضا محمدی',
+                        'user_is_admin': false,
+                        'parent_id': '102',
+                        'comment': 'ممنون از پاسخ، التماس دعا',
+                        'created_at': '2026-11-20T10:10:00Z',
+                      },
                     ],
                   }),
                 ),
@@ -299,12 +309,13 @@ void main() {
 
       expect(requestedAction, 'announcement_comments');
       expect(requestedAid, '1');
-      expect(find.text('نظرات (۲)'), findsOneWidget);
-      expect(find.text('رضا محمدی'), findsOneWidget);
-      expect(find.text('پشتیبانی دیوان انصارالحسین(ع)'), findsOneWidget);
+      expect(find.text('نظرات (۳)'), findsOneWidget);
+      expect(find.text('رضا محمدی'), findsNWidgets(3));
+      expect(find.text('پشتیبانی دیوان انصارالحسین(ع)'), findsNWidgets(2));
       expect(find.text('پشتیبان دیوان'), findsOneWidget);
       expect(find.text('سلام و خداقوت، زمان دقیق برنامه مشخصه؟'), findsOneWidget);
       expect(find.text('سلام، از ساعت ۲۰ شروع مراسم است.'), findsOneWidget);
+      expect(find.text('ممنون از پاسخ، التماس دعا'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();

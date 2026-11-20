@@ -211,19 +211,6 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
   }
 
   Widget _buildCommentsSection() {
-    // Separate root comments and replies
-    final rootComments = <Map<String, dynamic>>[];
-    final repliesMap = <String, List<Map<String, dynamic>>>{};
-
-    for (final c in _comments) {
-      final parentId = c['parent_id']?.toString();
-      if (parentId != null && parentId.isNotEmpty) {
-        repliesMap.putIfAbsent(parentId, () => []).add(c);
-      } else {
-        rootComments.add(c);
-      }
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -302,20 +289,69 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
               ),
             ),
           )
-        else
-          for (final root in rootComments) ...[
-            _buildCommentTile(root),
-            for (final reply in repliesMap[root['id']?.toString()] ?? const <Map<String, dynamic>>[])
-              Padding(
-                padding: const EdgeInsets.only(right: 20, top: 6),
-                child: _buildCommentTile(reply, isReply: true),
+        else ...[
+          for (final node in _buildCommentTree(_comments))
+            Padding(
+              padding: EdgeInsets.only(
+                right: node.depth > 0 ? (node.depth == 1 ? 18.0 : 28.0) : 0.0,
+                top: node.depth > 0 ? 6.0 : 10.0,
               ),
-            const SizedBox(height: 10),
-          ],
+              child: _buildCommentTile(
+                node.comment,
+                isReply: node.depth > 0,
+                parentComment: node.parent,
+              ),
+            ),
+        ],
         const SizedBox(height: 14),
         _buildCommentComposer(),
       ],
     );
+  }
+
+  List<_CommentNode> _buildCommentTree(List<Map<String, dynamic>> raw) {
+    final commentsById = <String, Map<String, dynamic>>{};
+    for (final c in raw) {
+      final id = c['id']?.toString();
+      if (id != null) {
+        commentsById[id] = c;
+      }
+    }
+
+    final childrenMap = <String, List<Map<String, dynamic>>>{};
+    final rootComments = <Map<String, dynamic>>[];
+
+    for (final c in raw) {
+      final parentId = c['parent_id']?.toString();
+      if (parentId != null && parentId.isNotEmpty && commentsById.containsKey(parentId)) {
+        childrenMap.putIfAbsent(parentId, () => []).add(c);
+      } else {
+        rootComments.add(c);
+      }
+    }
+
+    final result = <_CommentNode>[];
+
+    void traverse(Map<String, dynamic> c, int depth, Map<String, dynamic>? parent) {
+      result.add(_CommentNode(
+        comment: c,
+        depth: depth,
+        parent: parent,
+      ));
+      final id = c['id']?.toString();
+      if (id != null) {
+        final children = childrenMap[id] ?? const [];
+        for (final child in children) {
+          traverse(child, depth + 1, c);
+        }
+      }
+    }
+
+    for (final root in rootComments) {
+      traverse(root, 0, null);
+    }
+
+    return result;
   }
 
   Widget _buildCommentComposer() {
@@ -445,7 +481,11 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
     );
   }
 
-  Widget _buildCommentTile(Map<String, dynamic> c, {bool isReply = false}) {
+  Widget _buildCommentTile(
+    Map<String, dynamic> c, {
+    bool isReply = false,
+    Map<String, dynamic>? parentComment,
+  }) {
     final isAdmin = c['user_is_admin'] == true;
     final userName = isAdmin ? AppConfig.supportLabel : (c['user_name']?.toString() ?? 'کاربر');
     final text = c['comment']?.toString() ?? '';
@@ -455,6 +495,14 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
             DateTime.tryParse(createdAt) ?? DateTime.now(),
           )
         : '';
+
+    String? parentName;
+    if (parentComment != null) {
+      final parentIsAdmin = parentComment['user_is_admin'] == true;
+      parentName = parentIsAdmin
+          ? AppConfig.supportLabel
+          : (parentComment['user_name']?.toString() ?? 'کاربر');
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -518,6 +566,39 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                         ),
                       ),
                     ],
+                    if (parentName != null) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: NotebookColors.soft,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.reply,
+                              size: 11,
+                              color: NotebookColors.muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              parentName,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: NotebookColors.muted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -554,4 +635,16 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
       ),
     );
   }
+}
+
+class _CommentNode {
+  const _CommentNode({
+    required this.comment,
+    required this.depth,
+    this.parent,
+  });
+
+  final Map<String, dynamic> comment;
+  final int depth;
+  final Map<String, dynamic>? parent;
 }
