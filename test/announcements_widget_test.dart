@@ -12,6 +12,7 @@ import 'package:hajqasem_app/domain/announcement.dart';
 import 'package:hajqasem_app/ui/account_login_dialog.dart';
 import 'package:hajqasem_app/ui/announcements_screen.dart';
 import 'package:hajqasem_app/ui/announcement_reader_screen.dart';
+import 'package:hajqasem_app/ui/home_shell.dart';
 import 'package:hajqasem_app/ui/theme.dart';
 
 Widget testApp(Widget home) => MaterialApp(
@@ -316,6 +317,74 @@ void main() {
       expect(find.text('سلام و خداقوت، زمان دقیق برنامه مشخصه؟'), findsOneWidget);
       expect(find.text('سلام، از ساعت ۲۰ شروع مراسم است.'), findsOneWidget);
       expect(find.text('ممنون از پاسخ، التماس دعا'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await tester.runAsync(database.close);
+    },
+  );
+
+  testWidgets(
+    'home screen displays colorful public announcement cards without duplicate category or announcement action buttons',
+    (tester) async {
+      final database = (await tester.runAsync(
+        () => NotebookDatabase.open(
+          path: inMemoryDatabasePath,
+          factory: databaseFactoryFfi,
+        ),
+      ))!;
+      final controller = NotebookController(
+        database,
+        api: LegacyApi(
+          client: MockClient((request) async => http.Response('{"ok": true}', 200)),
+        ),
+      );
+
+      await tester.runAsync(controller.load);
+      await tester.pumpWidget(testApp(HomeShell(controller: controller)));
+      await tester.pumpAndSettle();
+
+      // Ensure duplicate buttons are removed from home screen
+      expect(find.byKey(const Key('announcements-card')), findsNothing);
+      expect(find.text('دسته‌بندی‌های دیوان انصارالحسین(ع)'), findsNothing);
+
+      // Verify initial public cards exist and have accessible height >= 76px
+      final firstTalk = find.byKey(const Key('page-first-talk'));
+      final lastTalk = find.byKey(const Key('page-last-talk'));
+      final contact = find.byKey(const Key('page-contact'));
+      expect(firstTalk, findsOneWidget);
+      expect(lastTalk, findsOneWidget);
+      expect(contact, findsOneWidget);
+
+      final size = tester.getSize(firstTalk);
+      expect(size.height, greaterThanOrEqualTo(76.0));
+
+      // Test dynamic public announcement from server
+      controller.publicAnnouncements = [
+        Announcement(
+          id: '99',
+          title: 'اطلاعیه عمومی مهم',
+          subtitle: 'برای عموم علاقه‌مندان',
+          htmlBody: '<p>متن پیام عمومی</p>',
+          isPublic: true,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      ];
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      controller.notifyListeners();
+      await tester.pumpAndSettle();
+
+      final customCard = find.byKey(const Key('public-announcement-99'));
+      expect(customCard, findsOneWidget);
+      expect(find.text('اطلاعیه عمومی مهم'), findsOneWidget);
+      expect(find.text('برای عموم علاقه‌مندان'), findsOneWidget);
+
+      await tester.tap(customCard);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementReaderScreen), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();

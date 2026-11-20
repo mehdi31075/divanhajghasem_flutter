@@ -113,6 +113,7 @@ void main() {
         api: LegacyApi(client: MockClient((_) async => response(pages()))),
       );
       await tester.runAsync(controller.load);
+      await tester.runAsync(controller.library.refreshPages);
       await tester.pumpWidget(HajQasemApp(controller: controller));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('publish-post')), findsNothing);

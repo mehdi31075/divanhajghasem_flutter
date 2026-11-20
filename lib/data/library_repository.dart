@@ -121,6 +121,21 @@ class LibraryRepository extends ChangeNotifier {
   Future<List<ContentPage>?> cachedPages() async =>
       (await _cached('pages'))?.map(ContentPage.fromJson).toList();
 
+  Future<List<Announcement>?> cachedPublicAnnouncements() async =>
+      (await _cached('public_announcements'))
+          ?.map(Announcement.fromJson)
+          .toList();
+
+  Future<List<Announcement>> refreshPublicAnnouncements() =>
+      _refresh('public_announcements', () async {
+        final data = await api.publicAnnouncements();
+        await _store(
+          'public_announcements',
+          data.map((a) => a.toJson()).toList(),
+        );
+        return data;
+      });
+
   Future<List<Announcement>?> cachedAnnouncements(String userId) async =>
       (await _cached('announcements:$userId'))
           ?.map(Announcement.fromJson)

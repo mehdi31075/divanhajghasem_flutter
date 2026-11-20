@@ -251,6 +251,20 @@ class LegacyApi {
         .toList();
   }
 
+  Future<List<Announcement>> publicAnnouncements() async {
+    final url = _supportUrl('public_announcements');
+    final response = await client
+        .get(url, headers: const {'accept': 'application/json'})
+        .timeout(timeout);
+    final decoded = _decodeMobileResponse(
+      response,
+      'دریافت اعلام‌های عمومی انجام نشد.',
+    );
+    final list = decoded['announcements'];
+    if (list is! List) return [];
+    return list.whereType<Map<String, dynamic>>().map(Announcement.fromJson).toList();
+  }
+
   Future<List<Announcement>> userAnnouncements(String token) async {
     final url = _supportUrl('user_announcements');
     final response = await client

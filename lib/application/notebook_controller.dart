@@ -125,6 +125,24 @@ class NotebookController extends ChangeNotifier {
     notifyListeners();
   }
 
+  List<Announcement> publicAnnouncements = const [];
+
+  Future<List<Announcement>?> cachedPublicAnnouncements() async {
+    final cached = await library.cachedPublicAnnouncements();
+    if (cached != null) {
+      publicAnnouncements = cached;
+      notifyListeners();
+    }
+    return cached;
+  }
+
+  Future<List<Announcement>> refreshPublicAnnouncements() async {
+    final fresh = await library.refreshPublicAnnouncements();
+    publicAnnouncements = fresh;
+    notifyListeners();
+    return fresh;
+  }
+
   Future<List<Announcement>?> cachedAnnouncements() async {
     final user = accountUser;
     final userId = user?['id']?.toString();

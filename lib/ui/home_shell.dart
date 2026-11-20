@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../application/app_config.dart';
 import '../application/notebook_controller.dart';
+import 'announcement_reader_screen.dart';
 import 'announcements_screen.dart';
 import 'categories_screen.dart';
+import 'content_page_screen.dart';
 import 'settings_screen.dart';
+import 'support_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
-import 'content_page_screen.dart';
-import 'support_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.controller});
@@ -49,11 +50,7 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          _Home(
-            controller: widget.controller,
-            onCategories: () => _selectTab(1),
-            onAnnouncements: () => _selectTab(2),
-          ),
+          _Home(controller: widget.controller),
           if (_categoriesVisited)
             CategoriesScreen(controller: widget.controller, embedded: true)
           else
@@ -108,77 +105,302 @@ class _HomeShellState extends State<HomeShell> {
   );
 }
 
-class _Home extends StatelessWidget {
-  const _Home({
-    required this.controller,
-    required this.onCategories,
-    required this.onAnnouncements,
+class _CardTheme {
+  const _CardTheme({
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.iconColor,
+    required this.iconBackground,
+    required this.textColor,
+    required this.subtitleColor,
+    required this.chevronColor,
+    required this.icon,
   });
-  final NotebookController controller;
-  final VoidCallback onCategories;
-  final VoidCallback onAnnouncements;
 
-  @override
-  Widget build(BuildContext context) => PageBody(
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppConfig.welcomeMessage,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: NotebookColors.soft,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Icon(
-              Icons.menu_book,
-              color: NotebookColors.teal,
-              size: 32,
-            ),
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color iconColor;
+  final Color iconBackground;
+  final Color textColor;
+  final Color subtitleColor;
+  final Color chevronColor;
+  final IconData icon;
+}
+
+const _cardThemes = [
+  // 1. Emerald (سخن اول)
+  _CardTheme(
+    backgroundColor: Color(0xFFEDF7F2),
+    borderColor: Color(0xFFBFE3D3),
+    iconColor: Color(0xFF153F37),
+    iconBackground: Color(0xFFD4EFE3),
+    textColor: Color(0xFF123830),
+    subtitleColor: Color(0xFF2C5E53),
+    chevronColor: Color(0xFF153F37),
+    icon: Icons.bookmark_border_rounded,
+  ),
+  // 2. Warm Amber / Gold (سخن آخر)
+  _CardTheme(
+    backgroundColor: Color(0xFFFEF8EC),
+    borderColor: Color(0xFFF3DEC0),
+    iconColor: Color(0xFF8C6420),
+    iconBackground: Color(0xFFFCECD0),
+    textColor: Color(0xFF5A3E0E),
+    subtitleColor: Color(0xFF785B24),
+    chevronColor: Color(0xFF8C6420),
+    icon: Icons.menu_book_rounded,
+  ),
+  // 3. Royal Slate Blue (تماس با ما)
+  _CardTheme(
+    backgroundColor: Color(0xFFEFF5FC),
+    borderColor: Color(0xFFC9DCF1),
+    iconColor: Color(0xFF1E4670),
+    iconBackground: Color(0xFFD6E7FA),
+    textColor: Color(0xFF153252),
+    subtitleColor: Color(0xFF2E537B),
+    chevronColor: Color(0xFF1E4670),
+    icon: Icons.mail_outline_rounded,
+  ),
+  // 4. Wine / Rose (اعلام‌های عمومی دیگر)
+  _CardTheme(
+    backgroundColor: Color(0xFFFDF0F3),
+    borderColor: Color(0xFFF2CAD3),
+    iconColor: Color(0xFF7A2035),
+    iconBackground: Color(0xFFFAD4DD),
+    textColor: Color(0xFF541221),
+    subtitleColor: Color(0xFF7E3245),
+    chevronColor: Color(0xFF7A2035),
+    icon: Icons.campaign_rounded,
+  ),
+];
+
+class _Home extends StatelessWidget {
+  const _Home({required this.controller});
+  final NotebookController controller;
+
+  static const _fallbackPages = [
+    (slug: 'first-talk', title: 'سخن اول', subtitle: 'سخنی پیش از ورود به دیوان'),
+    (slug: 'last-talk', title: 'سخن آخر', subtitle: 'سخن پایانی با همراهان دیوان'),
+    (slug: 'contact', title: 'تماس با ما', subtitle: 'راه‌های ارتباط با انصارالحسین(ع)'),
+  ];
+
+  Widget _buildCard({
+    required Key key,
+    required String title,
+    required String? subtitle,
+    required _CardTheme theme,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 7),
+      decoration: BoxDecoration(
+        color: theme.backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.borderColor, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: theme.iconColor.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      ActionCard(
-        title: AppConfig.categoriesTitle,
-        icon: Icons.auto_stories_outlined,
-        onTap: onCategories,
-      ),
-      ActionCard(
-        key: const Key('announcements-card'),
-        title: 'اعلام‌ها',
-        icon: Icons.campaign_outlined,
-        onTap: onAnnouncements,
-      ),
-      for (final page in const [
-        ('first-talk', 'سخن اول', Icons.bookmark_border),
-        ('last-talk', 'سخن آخر', Icons.menu_book_outlined),
-        ('contact', 'تماس با ما', Icons.mail_outline),
-      ])
-        ActionCard(
-          key: Key('page-${page.$1}'),
-          title: page.$2,
-          icon: page.$3,
-          onTap: () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ContentPageScreen(
-                controller: controller,
-                slug: page.$1,
-                label: page.$2,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 76),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: theme.iconBackground,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Icon(
+                      theme.icon,
+                      color: theme.iconColor,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: 'Vazirmatn',
+                            color: theme.textColor,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (subtitle != null && subtitle.trim().isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle.trim(),
+                            style: TextStyle(
+                              fontFamily: 'Vazirmatn',
+                              color: theme.subtitleColor,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: theme.iconBackground.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.chevron_left_rounded,
+                      color: theme.chevronColor,
+                      size: 24,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-    ],
-  );
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final publicItems = controller.publicAnnouncements;
+    final hasPublic = publicItems.isNotEmpty;
+
+    return PageBody(
+      children: [
+        // Welcome Header Banner
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          decoration: BoxDecoration(
+            color: NotebookColors.soft,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: NotebookColors.teal.withValues(alpha: 0.12),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: NotebookColors.teal,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.menu_book_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppConfig.appName,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: NotebookColors.teal,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppConfig.welcomeMessage,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 22,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        if (hasPublic)
+          for (var i = 0; i < publicItems.length; i++) ...[
+            () {
+              final item = publicItems[i];
+              final theme = _cardThemes[i % _cardThemes.length];
+              Key key;
+              if (item.title.contains('سخن اول')) {
+                key = const Key('page-first-talk');
+              } else if (item.title.contains('سخن آخر')) {
+                key = const Key('page-last-talk');
+              } else if (item.title.contains('تماس با ما')) {
+                key = const Key('page-contact');
+              } else {
+                key = Key('public-announcement-${item.id}');
+              }
+
+              return _buildCard(
+                key: key,
+                title: item.title,
+                subtitle: item.subtitle,
+                theme: theme,
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AnnouncementReaderScreen(
+                      controller: controller,
+                      announcement: item,
+                    ),
+                  ),
+                ),
+              );
+            }(),
+          ]
+        else
+          for (var i = 0; i < _fallbackPages.length; i++) ...[
+            () {
+              final page = _fallbackPages[i];
+              final theme = _cardThemes[i % _cardThemes.length];
+              return _buildCard(
+                key: Key('page-${page.slug}'),
+                title: page.title,
+                subtitle: page.subtitle,
+                theme: theme,
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ContentPageScreen(
+                      controller: controller,
+                      slug: page.slug,
+                      label: page.title,
+                    ),
+                  ),
+                ),
+              );
+            }(),
+          ],
+      ],
+    );
+  }
 }
