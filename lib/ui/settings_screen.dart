@@ -63,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? '${widget.controller.accountUser?['name'] ?? widget.controller.accountUser?['mobile'] ?? 'وارد شده'}'
                   : 'با شمارهٔ موبایل وارد شوید تا حساب شما در اپ فعال شود.',
             ),
-            trailing: const Icon(Icons.chevron_left),
+            trailing: const Icon(Icons.chevron_right),
             onTap: _openAccount,
           ),
         ),

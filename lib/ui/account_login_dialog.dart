@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../application/notebook_controller.dart';
+import 'theme.dart';
 
 enum _LoginStep { mobile, otp, name }
 
@@ -24,7 +25,6 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
 
   _LoginStep _step = _LoginStep.mobile;
   String? _challenge;
-  String? _testOtp;
   bool _busy = false;
   String? _error;
 
@@ -113,8 +113,7 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
       }
       setState(() {
         _challenge = challenge;
-        _testOtp = testOtp;
-        _otp.clear();
+        _otp.text = testOtp;
         _step = _LoginStep.otp;
       });
     } catch (error) {
@@ -184,29 +183,119 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
       error.toString().replaceFirst('Exception: ', '');
 
   String get _title => switch (_step) {
-    _LoginStep.mobile => 'ورود یا ساخت حساب',
-    _LoginStep.otp => 'تأیید شمارهٔ موبایل',
-    _LoginStep.name => 'تکمیل اطلاعات حساب',
+    _LoginStep.mobile => 'ورود یا عضویت',
+    _LoginStep.otp => 'تأیید شمارهٔ همراه',
+    _LoginStep.name => 'تکمیل مشخصات',
   };
 
   String get _description => switch (_step) {
-    _LoginStep.mobile => 'شمارهٔ موبایل خود را وارد کنید تا کد ورود بفرستیم.',
+    _LoginStep.mobile => 'شمارهٔ موبایل خود را وارد کنید تا کد ورود ارسال شود.',
     _LoginStep.otp => 'کد ارسال‌شده به ${_mobile.text.trim()} را وارد کنید.',
-    _LoginStep.name => 'کد تأیید شد. نام و نام خانوادگی‌تان را وارد کنید.',
+    _LoginStep.name => 'کد تأیید شد. لطفاً نام و نام خانوادگی‌تان را وارد کنید.',
   };
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(_title),
-    content: SingleChildScrollView(
+  Widget build(BuildContext context) => Dialog(
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    backgroundColor: Colors.white,
+    elevation: 8,
+    insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       child: SizedBox(
-        width: 420,
+        width: 380,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_description),
-            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.close, color: NotebookColors.muted),
+                  onPressed: _busy ? null : () => Navigator.pop(context, false),
+                  tooltip: 'بستن',
+                ),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: const BoxDecoration(
+                    color: NotebookColors.soft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    switch (_step) {
+                      _LoginStep.mobile => Icons.phone_android_rounded,
+                      _LoginStep.otp => Icons.sms_outlined,
+                      _LoginStep.name => Icons.person_outline_rounded,
+                    },
+                    color: NotebookColors.teal,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 48),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            if (_step == _LoginStep.otp) ...[
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    'کد ارسال‌شده به ${_mobile.text.trim()}',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: NotebookColors.muted,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                            _step = _LoginStep.mobile;
+                            _challenge = null;
+                            _error = null;
+                          }),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'تغییر شماره',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: NotebookColors.teal,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
+              Text(
+                _description,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: NotebookColors.muted,
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
             if (_step == _LoginStep.mobile)
               Form(
                 key: _mobileForm,
@@ -222,10 +311,31 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                     PersianDigitsTextInputFormatter(),
                   ],
                   validator: _validateMobile,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'شمارهٔ موبایل',
                     hintText: '۰۹۱۲۳۴۵۶۷۸۹',
                     counterText: '',
+                    prefixIcon: const Icon(
+                      Icons.phone_outlined,
+                      color: NotebookColors.muted,
+                    ),
+                    filled: true,
+                    fillColor: NotebookColors.soft,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: NotebookColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: NotebookColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: NotebookColors.teal,
+                        width: 2,
+                      ),
+                    ),
                   ),
                 ),
               )
@@ -233,45 +343,10 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
               Form(
                 key: _otpForm,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_testOtp != null) ...[
-                      Text(
-                        'کد آزمایشی ورود',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      SelectableText(
-                        _testOtp!,
-                        key: const Key('account-test-otp'),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(
-                        'تا زمان اتصال پنل پیامکی، کد در همین برنامه نمایش داده می‌شود.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    TextFormField(
-                      key: const Key('account-otp'),
-                      controller: _otp,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      inputFormatters: const [
-                        PersianDigitsTextInputFormatter(),
-                      ],
-                      validator: _validateOtp,
-                      decoration: const InputDecoration(
-                        labelText: 'کد شش‌رقمی',
-                        counterText: '',
-                      ),
-                    ),
-                  ],
+                child: SixSegmentOtpField(
+                  fieldKey: const Key('account-otp'),
+                  controller: _otp,
+                  validator: _validateOtp,
                 ),
               )
             else
@@ -287,12 +362,29 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                       textCapitalization: TextCapitalization.words,
                       maxLength: 60,
                       validator: (value) => _validateName(value, 'نام'),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'نام',
                         counterText: '',
+                        filled: true,
+                        fillColor: NotebookColors.soft,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: NotebookColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: NotebookColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(
+                            color: NotebookColors.teal,
+                            width: 2,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextFormField(
                       key: const Key('account-last-name'),
                       controller: _lastName,
@@ -301,68 +393,238 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                       maxLength: 60,
                       validator: (value) =>
                           _validateName(value, 'نام خانوادگی'),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'نام خانوادگی',
                         counterText: '',
+                        filled: true,
+                        fillColor: NotebookColors.soft,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: NotebookColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: NotebookColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(
+                            color: NotebookColors.teal,
+                            width: 2,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
             if (_error != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               Text(
                 _error!,
                 key: const Key('account-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
               ),
             ],
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 56,
+              child: FilledButton(
+                key: Key(switch (_step) {
+                  _LoginStep.mobile => 'account-request-otp',
+                  _LoginStep.otp => 'account-verify-otp',
+                  _LoginStep.name => 'account-finish-registration',
+                }),
+                onPressed: _busy
+                    ? null
+                    : switch (_step) {
+                        _LoginStep.mobile => _requestCode,
+                        _LoginStep.otp => _verifyOtp,
+                        _LoginStep.name => _finishRegistration,
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: NotebookColors.teal,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Text(
+                  _busy
+                      ? 'لطفاً صبر کنید…'
+                      : switch (_step) {
+                          _LoginStep.mobile => 'دریافت کد ورود',
+                          _LoginStep.otp => 'تأیید کد',
+                          _LoginStep.name => 'ساخت حساب و ورود',
+                        },
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     ),
-    actions: [
-      TextButton(
-        onPressed: _busy ? null : () => Navigator.pop(context, false),
-        child: const Text('انصراف'),
-      ),
-      if (_step != _LoginStep.mobile)
-        TextButton(
-          onPressed: _busy
-              ? null
-              : () => setState(() {
-                  _step = _LoginStep.mobile;
-                  _challenge = null;
-                  _testOtp = null;
-                  _error = null;
-                }),
-          child: const Text('تغییر شماره'),
-        ),
-      FilledButton(
-        key: Key(switch (_step) {
-          _LoginStep.mobile => 'account-request-otp',
-          _LoginStep.otp => 'account-verify-otp',
-          _LoginStep.name => 'account-finish-registration',
-        }),
-        onPressed: _busy
-            ? null
-            : switch (_step) {
-                _LoginStep.mobile => _requestCode,
-                _LoginStep.otp => _verifyOtp,
-                _LoginStep.name => _finishRegistration,
-              },
-        child: Text(
-          _busy
-              ? 'لطفاً صبر کنید…'
-              : switch (_step) {
-                  _LoginStep.mobile => 'دریافت کد',
-                  _LoginStep.otp => 'تأیید کد',
-                  _LoginStep.name => 'ساخت حساب و ورود',
-                },
-        ),
-      ),
-    ],
   );
+}
+
+class SixSegmentOtpField extends StatefulWidget {
+  const SixSegmentOtpField({
+    super.key,
+    required this.controller,
+    required this.fieldKey,
+    this.validator,
+  });
+
+  final TextEditingController controller;
+  final Key fieldKey;
+  final FormFieldValidator<String>? validator;
+
+  @override
+  State<SixSegmentOtpField> createState() => _SixSegmentOtpFieldState();
+}
+
+class _SixSegmentOtpFieldState extends State<SixSegmentOtpField> {
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocus);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocus);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onFocus() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([widget.controller, _focusNode]),
+      builder: (context, _) {
+        final text = widget.controller.text;
+        final hasFocus = _focusNode.hasFocus;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _focusNode.requestFocus(),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(6, (index) {
+                        final hasChar = index < text.length;
+                        final char = hasChar ? text[index] : '';
+                        final isCurrent = hasFocus &&
+                            (index == text.length ||
+                                (index == 5 && text.length == 6));
+
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 46,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: isCurrent
+                                ? Colors.white
+                                : (hasChar ? Colors.white : NotebookColors.soft),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isCurrent
+                                  ? NotebookColors.teal
+                                  : (hasChar
+                                      ? NotebookColors.teal.withValues(alpha: 0.6)
+                                      : NotebookColors.border),
+                              width: isCurrent ? 2.2 : 1.4,
+                            ),
+                            boxShadow: isCurrent
+                                ? [
+                                    BoxShadow(
+                                      color: NotebookColors.teal.withValues(alpha: 0.12),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Center(
+                            child: Text(
+                              hasChar
+                                  ? PersianDigitsTextInputFormatter.toPersianDigits(char)
+                                  : '',
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: NotebookColors.ink,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: TextFormField(
+                      key: widget.fieldKey,
+                      controller: widget.controller,
+                      focusNode: _focusNode,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      textDirection: TextDirection.ltr,
+                      cursorColor: Colors.transparent,
+                      style: const TextStyle(
+                        color: Colors.transparent,
+                        fontSize: 1,
+                        letterSpacing: 0,
+                      ),
+                      inputFormatters: [
+                        const PersianDigitsTextInputFormatter(),
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      validator: widget.validator,
+                      decoration: InputDecoration(
+                        counterText: '',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        errorStyle: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class PersianDigitsTextInputFormatter extends TextInputFormatter {
