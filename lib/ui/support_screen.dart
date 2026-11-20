@@ -173,70 +173,104 @@ class _SupportScreenState extends State<SupportScreen> {
     ),
   );
 
-  Widget _ticketsHeading() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              'درخواست‌های من',
-              style: Theme.of(context).textTheme.titleLarge,
+  Widget _ticketsHeading() {
+    final isAdmin = widget.controller.accountUser?['is_admin'] == true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                isAdmin ? 'درخواست‌های کاربران (مدیریت)' : 'درخواست‌های من',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'تازه‌سازی پاسخ‌ها',
-            onPressed: _loading ? null : _refresh,
-            icon: _loading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      if (!_composerOpen)
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: FilledButton.tonalIcon(
-            key: const Key('support-new-ticket'),
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 64)),
-            onPressed: () => setState(() {
-              _message.clear();
-              _composerOpen = true;
-            }),
-            icon: const Icon(Icons.add),
-            label: const Text('درخواست جدید'),
-          ),
+            IconButton(
+              tooltip: 'تازه‌سازی پیام‌ها',
+              onPressed: _loading ? null : _refresh,
+              icon: _loading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh),
+            ),
+          ],
         ),
-    ],
-  );
-
-  Widget _accountCard() => Card(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          const Icon(Icons.person_outline, color: NotebookColors.teal),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'حساب: ${widget.controller.accountUser?['name'] ?? widget.controller.accountUser?['mobile'] ?? 'وارد شده'}',
+        if (!_composerOpen)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FilledButton.tonalIcon(
+              key: const Key('support-new-ticket'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 64)),
+              onPressed: () => setState(() {
+                _message.clear();
+                _composerOpen = true;
+              }),
+              icon: const Icon(Icons.add),
+              label: Text(isAdmin ? 'ثبت پیام جدید' : 'درخواست جدید'),
             ),
           ),
-          IconButton(
-            tooltip: 'خروج از حساب',
-            onPressed: _sending
-                ? null
-                : () => widget.controller.logoutAccount(),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
+      ],
+    );
+  }
+
+  Widget _accountCard() {
+    final isAdmin = widget.controller.accountUser?['is_admin'] == true;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              isAdmin ? Icons.admin_panel_settings_outlined : Icons.person_outline,
+              color: NotebookColors.teal,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      'حساب: ${widget.controller.accountUser?['name'] ?? widget.controller.accountUser?['mobile'] ?? 'وارد شده'}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (isAdmin) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: NotebookColors.teal.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'مدیر سیستم',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: NotebookColors.teal,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'خروج از حساب',
+              onPressed: _sending
+                  ? null
+                  : () => widget.controller.logoutAccount(),
+              icon: const Icon(Icons.logout),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _composerCard() => Card(
     child: Padding(
@@ -300,9 +334,12 @@ class _SupportScreenState extends State<SupportScreen> {
   );
 
   Widget _ticketCard(Map<String, dynamic> message) {
+    final isAdmin = widget.controller.accountUser?['is_admin'] == true;
     final id = message['id']?.toString() ?? '';
     final createdAt = message['created_at'];
     final date = _formatDate(createdAt);
+    final userName = message['user_name']?.toString();
+    final userMobile = message['user_mobile']?.toString();
 
     final thread = <Map<String, dynamic>>[
       {
@@ -337,7 +374,11 @@ class _SupportScreenState extends State<SupportScreen> {
         key: Key('support-ticket-$id'),
         tilePadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-        title: Text('درخواست پشتیبانی ${id.isEmpty ? '' : '· $id'}'),
+        title: Text(
+          isAdmin && userName != null && userName.isNotEmpty
+              ? '$userName ${userMobile != null ? "($userMobile)" : ""} · $id'
+              : 'درخواست پشتیبانی ${id.isEmpty ? '' : '· $id'}',
+        ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text('$status${date.isEmpty ? '' : ' · $date'}'),
@@ -355,7 +396,7 @@ class _SupportScreenState extends State<SupportScreen> {
               )
             else
               _chatBubble(
-                label: 'شما',
+                label: isAdmin ? (userName ?? 'کاربر') : 'شما',
                 text: thread[i]['message']?.toString() ?? '',
                 date: _formatDate(thread[i]['created_at']),
                 alignment: AlignmentDirectional.centerEnd,
@@ -363,7 +404,7 @@ class _SupportScreenState extends State<SupportScreen> {
               ),
           ],
           const SizedBox(height: 12),
-          if (!lastIsAdmin) ...[
+          if (!lastIsAdmin && !isAdmin) ...[
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Container(
@@ -392,6 +433,7 @@ class _SupportScreenState extends State<SupportScreen> {
           _TicketReplyComposer(
             key: Key('ticket-reply-composer-$id'),
             ticketId: id,
+            isAdmin: isAdmin,
             onSend: (text) => _sendReply(id, text),
           ),
         ],
@@ -458,10 +500,12 @@ class _TicketReplyComposer extends StatefulWidget {
   const _TicketReplyComposer({
     super.key,
     required this.ticketId,
+    this.isAdmin = false,
     required this.onSend,
   });
 
   final String ticketId;
+  final bool isAdmin;
   final Future<void> Function(String text) onSend;
 
   @override
@@ -511,10 +555,10 @@ class _TicketReplyComposerState extends State<_TicketReplyComposer> {
           maxLength: 3000,
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.right,
-          decoration: const InputDecoration(
-            hintText: 'پاسخ شما به این گفتگو…',
+          decoration: InputDecoration(
+            hintText: widget.isAdmin ? 'پاسخ مدیر به این گفت‌وگو…' : 'پاسخ شما به این گفتگو…',
             counterText: '',
-            contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
         ),
         const SizedBox(height: 8),
@@ -533,7 +577,11 @@ class _TicketReplyComposerState extends State<_TicketReplyComposer> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.send_outlined),
-            label: Text(_sending ? 'در حال ارسال…' : 'ارسال پاسخ'),
+            label: Text(
+              _sending
+                  ? 'در حال ارسال…'
+                  : (widget.isAdmin ? 'ارسال پاسخ مدیر' : 'ارسال پاسخ'),
+            ),
           ),
         ),
       ],

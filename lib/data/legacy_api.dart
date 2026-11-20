@@ -134,9 +134,13 @@ class LegacyApi {
     String challengeId,
     String otp, {
     String? name,
+    String? fatherName,
   }) {
     final fields = <String, String>{'challenge_id': challengeId, 'otp': otp};
     if (name != null) fields['name'] = name;
+    if (fatherName != null && fatherName.trim().isNotEmpty) {
+      fields['father_name'] = fatherName.trim();
+    }
     return _supportPost('user_verify', fields);
   }
 
@@ -266,6 +270,59 @@ class LegacyApi {
       }
       return Announcement.fromJson(item);
     }).toList();
+  }
+
+  Future<void> recordAnnouncementView(String token, String announcementId) async {
+    try {
+      await _supportPost('announcement_view', {'id': announcementId}, token: token);
+    } catch (_) {}
+  }
+
+  Future<List<Map<String, dynamic>>> announcementComments(
+    String token,
+    String announcementId,
+  ) async {
+    final url = _supportUrl('announcement_comments').replace(
+      queryParameters: {'announcement_id': announcementId},
+    );
+    final response = await client
+        .get(
+          url,
+          headers: {
+            'accept': 'application/json',
+            'authorization': 'Bearer $token',
+          },
+        )
+        .timeout(timeout);
+    final decoded = _decodeMobileResponse(response, 'دریافت نظرات انجام نشد.');
+    final list = decoded['comments'];
+    if (list is! List) return [];
+    return list.whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<String> submitAnnouncementComment(
+    String token,
+    String announcementId,
+    String comment, {
+    String? parentId,
+  }) async {
+    final fields = <String, String>{
+      'announcement_id': announcementId,
+      'comment': comment,
+    };
+    if (parentId != null && parentId.isNotEmpty) {
+      fields['parent_id'] = parentId;
+    }
+    final result = await _supportPost(
+      'announcement_comment_create',
+      fields,
+      token: token,
+    );
+    return (result['id'] ?? '').toString();
+  }
+
+  Future<void> deleteAnnouncementComment(String token, String commentId) async {
+    await _supportPost('announcement_comment_delete', {'id': commentId}, token: token);
   }
 
   Future<void> logoutSupport(String token) async {

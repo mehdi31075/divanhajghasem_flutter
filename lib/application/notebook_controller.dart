@@ -78,11 +78,13 @@ class NotebookController extends ChangeNotifier {
     String challengeId,
     String otp, {
     String? name,
+    String? fatherName,
   }) async {
     final result = await library.api.verifyAccountOtp(
       challengeId,
       otp,
       name: name,
+      fatherName: fatherName,
     );
     final token = result['access_token'];
     if (token is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(token)) {

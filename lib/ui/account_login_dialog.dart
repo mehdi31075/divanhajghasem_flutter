@@ -22,6 +22,7 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
   final _otp = TextEditingController();
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
+  final _fatherName = TextEditingController();
 
   _LoginStep _step = _LoginStep.mobile;
   String? _challenge;
@@ -34,6 +35,7 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
     _otp.dispose();
     _firstName.dispose();
     _lastName.dispose();
+    _fatherName.dispose();
     super.dispose();
   }
 
@@ -162,10 +164,12 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
     });
     try {
       final fullName = '${_firstName.text.trim()} ${_lastName.text.trim()}';
+      final fatherName = _fatherName.text.trim();
       await widget.controller.verifyAccountOtp(
         challenge,
         _asciiDigits(_otp.text).trim(),
         name: fullName,
+        fatherName: fatherName.isNotEmpty ? fatherName : null,
       );
       if (widget.controller.isSignedIn && mounted) {
         Navigator.pop(context, true);
@@ -295,7 +299,7 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                 ),
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             if (_step == _LoginStep.mobile)
               Form(
                 key: _mobileForm,
@@ -382,9 +386,10 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                             width: 2,
                           ),
                         ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     TextFormField(
                       key: const Key('account-last-name'),
                       controller: _lastName,
@@ -413,13 +418,44 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                             width: 2,
                           ),
                         ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      key: const Key('account-father-name'),
+                      controller: _fatherName,
+                      textDirection: TextDirection.rtl,
+                      textCapitalization: TextCapitalization.words,
+                      maxLength: 60,
+                      decoration: InputDecoration(
+                        labelText: 'نام پدر (اختیاری)',
+                        counterText: '',
+                        filled: true,
+                        fillColor: NotebookColors.soft,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: NotebookColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: NotebookColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(
+                            color: NotebookColors.teal,
+                            width: 2,
+                          ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),
                   ],
                 ),
               ),
             if (_error != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Text(
                 _error!,
                 key: const Key('account-error'),
@@ -431,7 +467,7 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                 ),
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             SizedBox(
               height: 56,
               child: FilledButton(
