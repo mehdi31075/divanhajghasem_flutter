@@ -84,9 +84,15 @@ class LegacyApi {
     return pages;
   }
 
-  Uri _supportUrl(String action) => endpoint
-      .resolve('mobile-api.php')
-      .replace(scheme: 'https', queryParameters: {'action': action});
+  Uri _supportUrl(String action, [Map<String, String>? extraParams]) {
+    final query = <String, String>{'action': action};
+    if (extraParams != null) {
+      query.addAll(extraParams);
+    }
+    return endpoint
+        .resolve('mobile-api.php')
+        .replace(scheme: 'https', queryParameters: query);
+  }
 
   Future<Map<String, dynamic>> _supportPost(
     String action,
@@ -282,9 +288,9 @@ class LegacyApi {
     String token,
     String announcementId,
   ) async {
-    final url = _supportUrl('announcement_comments').replace(
-      queryParameters: {'announcement_id': announcementId},
-    );
+    final url = _supportUrl('announcement_comments', {
+      'announcement_id': announcementId,
+    });
     final response = await client
         .get(
           url,

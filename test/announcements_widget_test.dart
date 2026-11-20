@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hajqasem_app/application/notebook_controller.dart';
 import 'package:hajqasem_app/data/legacy_api.dart';
 import 'package:hajqasem_app/data/notebook_database.dart';
+import 'package:hajqasem_app/domain/announcement.dart';
 import 'package:hajqasem_app/ui/account_login_dialog.dart';
 import 'package:hajqasem_app/ui/announcements_screen.dart';
 import 'package:hajqasem_app/ui/announcement_reader_screen.dart';
@@ -210,6 +211,100 @@ void main() {
         ),
         findsOneWidget,
       );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await tester.runAsync(database.close);
+    },
+  );
+
+  testWidgets(
+    'announcement reader loads comments with valid action parameter and submits reply',
+    (tester) async {
+      final token = List.filled(64, 't').join();
+      String? requestedAction;
+      String? requestedAid;
+      final database = (await tester.runAsync(
+        () => NotebookDatabase.open(
+          path: inMemoryDatabasePath,
+          factory: databaseFactoryFfi,
+        ),
+      ))!;
+
+      final controller = NotebookController(
+        database,
+        api: LegacyApi(
+          client: MockClient((request) async {
+            final action = request.url.queryParameters['action'];
+            if (action == 'announcement_comments') {
+              requestedAction = action;
+              requestedAid = request.url.queryParameters['announcement_id'];
+              return http.Response.bytes(
+                utf8.encode(
+                  jsonEncode({
+                    'ok': true,
+                    'comments': [
+                      {
+                        'id': '101',
+                        'announcement_id': '1',
+                        'user_id': '5',
+                        'user_name': 'رضا محمدی',
+                        'user_is_admin': false,
+                        'parent_id': null,
+                        'comment': 'سلام و خداقوت، زمان دقیق برنامه مشخصه؟',
+                        'created_at': '2026-11-20T10:00:00Z',
+                      },
+                      {
+                        'id': '102',
+                        'announcement_id': '1',
+                        'user_id': '1',
+                        'user_name': 'مدیر هیئت',
+                        'user_is_admin': true,
+                        'parent_id': '101',
+                        'comment': 'سلام، از ساعت ۲۰ شروع مراسم است.',
+                        'created_at': '2026-11-20T10:05:00Z',
+                      },
+                    ],
+                  }),
+                ),
+                200,
+              );
+            }
+            if (action == 'announcement_view') {
+              return http.Response('{"ok": true}', 200);
+            }
+            return http.Response('{"ok": true}', 200);
+          }),
+        ),
+      );
+
+      await tester.runAsync(controller.load);
+      controller.accountToken = token;
+      controller.accountUser = {'id': 5, 'name': 'رضا محمدی'};
+
+      final announcement = Announcement(
+        id: '1',
+        title: 'اعلام تستی',
+        subtitle: 'توضیح کوتاه',
+        htmlBody: '<p>متن اعلامیه</p>',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        testApp(AnnouncementReaderScreen(controller: controller, announcement: announcement)),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(requestedAction, 'announcement_comments');
+      expect(requestedAid, '1');
+      expect(find.text('نظرات (۲)'), findsOneWidget);
+      expect(find.text('رضا محمدی'), findsOneWidget);
+      expect(find.text('مدیر هیئت'), findsOneWidget);
+      expect(find.text('مدیر'), findsOneWidget);
+      expect(find.text('سلام و خداقوت، زمان دقیق برنامه مشخصه؟'), findsOneWidget);
+      expect(find.text('سلام، از ساعت ۲۰ شروع مراسم است.'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();

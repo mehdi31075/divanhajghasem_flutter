@@ -25,6 +25,7 @@ class AnnouncementReaderScreen extends StatefulWidget {
 class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
   final _commentController = TextEditingController();
   final _commentFocus = FocusNode();
+  final _scrollController = ScrollController();
   List<Map<String, dynamic>> _comments = [];
   bool _loadingComments = false;
   bool _sendingComment = false;
@@ -42,6 +43,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
   void dispose() {
     _commentController.dispose();
     _commentFocus.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -128,6 +130,15 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
       _replyingTo = comment;
     });
     _commentFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   @override
@@ -144,6 +155,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
           title: const Text('اعلام'),
         ),
         body: SingleChildScrollView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,12 +176,15 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text(
                 'تاریخ: $dateStr',
-                style: const TextStyle(fontSize: NotebookTypeScale.small),
+                style: const TextStyle(
+                  fontSize: NotebookTypeScale.small,
+                  color: NotebookColors.muted,
+                ),
               ),
-              const Divider(height: 32),
+              const Divider(height: 28),
               SelectionArea(
                 child: HtmlWidget(
                   html,
@@ -180,8 +195,8 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 36),
-              const Divider(height: 32),
+              const SizedBox(height: 24),
+              const Divider(height: 28),
               _buildCommentsSection(),
             ],
           ),
@@ -211,55 +226,73 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'نظرات و پرسش‌ها (${faDigits(_comments.length)})',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              _comments.isEmpty
+                  ? 'نظرات'
+                  : 'نظرات (${faDigits(_comments.length)})',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
             ),
-            IconButton(
-              tooltip: 'تازه‌سازی نظرات',
-              onPressed: _loadingComments ? null : _loadComments,
-              icon: _loadingComments
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.refresh),
-            ),
+            if (_loadingComments)
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
           ],
         ),
-        const SizedBox(height: 16),
-        _buildCommentComposer(),
         if (_commentError != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _commentError!,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.error,
-              fontSize: 13,
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _commentError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _loadComments,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('تلاش دوباره', style: TextStyle(fontSize: 12)),
+                ),
+              ],
             ),
           ),
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
         if (_loadingComments && _comments.isEmpty)
           const Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: EdgeInsets.all(20),
               child: CircularProgressIndicator(),
             ),
           )
         else if (_comments.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: NotebookColors.soft.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: NotebookColors.border),
-            ),
-            child: const Center(
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(
               child: Text(
-                'هنوز نظری ثبت نشده است. اولین نظر را شما بنویسید.',
+                'هنوز نظری ثبت نشده است.',
                 style: TextStyle(color: NotebookColors.muted),
               ),
             ),
@@ -269,29 +302,24 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
             _buildCommentTile(root),
             for (final reply in repliesMap[root['id']?.toString()] ?? const <Map<String, dynamic>>[])
               Padding(
-                padding: const EdgeInsets.only(right: 24, top: 8),
+                padding: const EdgeInsets.only(right: 20, top: 6),
                 child: _buildCommentTile(reply, isReply: true),
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
           ],
+        const SizedBox(height: 14),
+        _buildCommentComposer(),
       ],
     );
   }
 
   Widget _buildCommentComposer() {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: NotebookColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,10 +327,10 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
           if (_replyingTo != null) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
                 color: NotebookColors.soft,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 children: [
@@ -310,7 +338,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'پاسخ به: ${_replyingTo!['user_name'] ?? 'کاربر'}',
+                      'پاسخ به ${_replyingTo!['user_name'] ?? 'کاربر'}',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -324,7 +352,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                     onPressed: () => setState(() => _replyingTo = null),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
-                    tooltip: 'انصراف از پاسخ',
+                    tooltip: 'انصراف',
                   ),
                 ],
               ),
@@ -333,44 +361,51 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
           TextField(
             controller: _commentController,
             focusNode: _commentFocus,
-            minLines: 2,
-            maxLines: 5,
+            minLines: 1,
+            maxLines: 4,
             maxLength: 2000,
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.right,
             decoration: InputDecoration(
               hintText: _replyingTo != null
                   ? 'پاسخ خود را بنویسید…'
-                  : 'نظر، پیشنهاد یا پرسش خود را دربارهٔ این اعلام بنویسید…',
+                  : 'نظر خود را بنویسید…',
               counterText: '',
               filled: true,
-              fillColor: NotebookColors.soft.withValues(alpha: 0.3),
+              fillColor: NotebookColors.soft.withValues(alpha: 0.35),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: NotebookColors.border),
+                borderSide: BorderSide.none,
               ),
-              contentPadding: const EdgeInsets.all(12),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                minimumSize: const Size(120, 48),
+                minimumSize: const Size(100, 44),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
               onPressed: _sendingComment ? null : _sendComment,
               icon: _sendingComment
                   ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
-                  : const Icon(Icons.send_outlined, size: 18),
-              label: Text(_sendingComment ? 'در حال ارسال…' : 'ارسال نظر'),
+                  : const Icon(Icons.send_rounded, size: 16),
+              label: Text(
+                _sendingComment
+                    ? 'در حال ارسال…'
+                    : (_replyingTo != null ? 'ارسال پاسخ' : 'ارسال نظر'),
+              ),
             ),
           ),
         ],
@@ -390,12 +425,12 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
         : '';
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isReply ? NotebookColors.soft.withValues(alpha: 0.4) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: isReply ? NotebookColors.soft.withValues(alpha: 0.35) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isReply ? NotebookColors.teal.withValues(alpha: 0.3) : NotebookColors.border,
+          color: isReply ? NotebookColors.teal.withValues(alpha: 0.2) : NotebookColors.border,
         ),
       ),
       child: Column(
@@ -404,15 +439,15 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
           Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 26,
+                height: 26,
                 decoration: BoxDecoration(
                   color: isAdmin ? NotebookColors.teal : NotebookColors.soft,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   isAdmin ? Icons.shield_outlined : Icons.person_outline,
-                  size: 18,
+                  size: 15,
                   color: isAdmin ? Colors.white : NotebookColors.teal,
                 ),
               ),
@@ -425,7 +460,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                         userName,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                          fontSize: 13,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -464,22 +499,22 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           SelectableText(
             text,
-            style: const TextStyle(fontSize: 14, height: 1.6),
+            style: const TextStyle(fontSize: 14, height: 1.5),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: () => _startReply(c),
-              icon: const Icon(Icons.reply, size: 16),
+              icon: const Icon(Icons.reply, size: 14),
               label: const Text('پاسخ', style: TextStyle(fontSize: 12)),
             ),
           ),
