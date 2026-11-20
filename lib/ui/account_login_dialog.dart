@@ -527,92 +527,101 @@ class _SixSegmentOtpFieldState extends State<SixSegmentOtpField> {
               behavior: HitTestBehavior.opaque,
               onTap: () => _focusNode.requestFocus(),
               child: Stack(
-                alignment: Alignment.center,
+                clipBehavior: Clip.none,
                 children: [
-                  Directionality(
+                  TextFormField(
+                    key: widget.fieldKey,
+                    controller: widget.controller,
+                    focusNode: _focusNode,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
                     textDirection: TextDirection.ltr,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(6, (index) {
-                        final hasChar = index < text.length;
-                        final char = hasChar ? text[index] : '';
-                        final isCurrent = hasFocus &&
-                            (index == text.length ||
-                                (index == 5 && text.length == 6));
-
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          width: 46,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            color: isCurrent
-                                ? Colors.white
-                                : (hasChar ? Colors.white : NotebookColors.soft),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isCurrent
-                                  ? NotebookColors.teal
-                                  : (hasChar
-                                      ? NotebookColors.teal.withValues(alpha: 0.6)
-                                      : NotebookColors.border),
-                              width: isCurrent ? 2.2 : 1.4,
-                            ),
-                            boxShadow: isCurrent
-                                ? [
-                                    BoxShadow(
-                                      color: NotebookColors.teal.withValues(alpha: 0.12),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Center(
-                            child: Text(
-                              hasChar
-                                  ? PersianDigitsTextInputFormatter.toPersianDigits(char)
-                                  : '',
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: NotebookColors.ink,
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
+                    cursorColor: Colors.transparent,
+                    style: const TextStyle(
+                      color: Colors.transparent,
+                      fontSize: 1,
+                      letterSpacing: 0,
+                    ),
+                    inputFormatters: [
+                      const PersianDigitsTextInputFormatter(),
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    validator: widget.validator,
+                    decoration: InputDecoration(
+                      counterText: '',
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.only(top: 62),
+                      errorStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                  Positioned.fill(
-                    child: TextFormField(
-                      key: widget.fieldKey,
-                      controller: widget.controller,
-                      focusNode: _focusNode,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      textDirection: TextDirection.ltr,
-                      cursorColor: Colors.transparent,
-                      style: const TextStyle(
-                        color: Colors.transparent,
-                        fontSize: 1,
-                        letterSpacing: 0,
-                      ),
-                      inputFormatters: [
-                        const PersianDigitsTextInputFormatter(),
-                        LengthLimitingTextInputFormatter(6),
-                      ],
-                      validator: widget.validator,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        errorStyle: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 13,
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 58,
+                    child: IgnorePointer(
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: List.generate(6, (index) {
+                            final hasChar = index < text.length;
+                            final char = hasChar ? text[index] : '';
+                            final isCurrent = hasFocus &&
+                                (index == text.length ||
+                                    (index == 5 && text.length == 6));
+
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              width: 46,
+                              height: 58,
+                              decoration: BoxDecoration(
+                                color: isCurrent
+                                    ? Colors.white
+                                    : (hasChar ? Colors.white : NotebookColors.soft),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isCurrent
+                                      ? NotebookColors.teal
+                                      : (hasChar
+                                          ? NotebookColors.teal.withValues(alpha: 0.6)
+                                          : NotebookColors.border),
+                                  width: isCurrent ? 2.2 : 1.4,
+                                ),
+                                boxShadow: isCurrent
+                                    ? [
+                                        BoxShadow(
+                                          color: NotebookColors.teal.withValues(alpha: 0.12),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  hasChar
+                                      ? PersianDigitsTextInputFormatter.toPersianDigits(char)
+                                      : '',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: NotebookColors.ink,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
                         ),
                       ),
                     ),
