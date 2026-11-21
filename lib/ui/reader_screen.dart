@@ -228,6 +228,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               _note.body,
                               widget.controller.library.api.endpoint,
                             ),
+                            customStylesBuilder: resolveCustomFontStyles,
                             textStyle: TextStyle(
                               fontSize: widget.controller.textSize,
                               height: 1.9,

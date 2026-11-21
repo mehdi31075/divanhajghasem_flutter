@@ -58,17 +58,33 @@ String readableHtml(String source, Uri baseUrl) {
     element.attributes.removeWhere((key, _) => key.toString().startsWith('on'));
     element.attributes.remove('size');
     element.attributes.remove('face');
-    final styles = (element.attributes['style'] ?? '')
-        .split(';')
-        .where(
-          (rule) => const [
-            'text-align',
-            'font-weight',
-            'font-style',
-            'text-decoration',
-          ].contains(rule.split(':').first.trim().toLowerCase()),
-        );
-    element.attributes['style'] = styles.join(';');
+    final safeStyles = <String>[];
+    for (final rule in (element.attributes['style'] ?? '').split(';')) {
+      final separator = rule.indexOf(':');
+      if (separator < 1) continue;
+      final property = rule.substring(0, separator).trim().toLowerCase();
+      final value = rule.substring(separator + 1).trim();
+      if (const [
+        'text-align',
+        'font-weight',
+        'font-style',
+        'text-decoration',
+      ].contains(property)) {
+        safeStyles.add('$property:$value');
+      } else if (property == 'font-family') {
+        // Keep only bundled, explicitly supported families. This both lets the
+        // Flutter HTML renderer apply editor formatting and blocks arbitrary
+        // CSS font declarations from server content.
+        final fontStyle = resolveCustomFontStyles(element);
+        final family = fontStyle?['font-family'];
+        if (family != null) safeStyles.add('font-family:$family');
+      }
+    }
+    if (safeStyles.isEmpty) {
+      element.attributes.remove('style');
+    } else {
+      element.attributes['style'] = safeStyles.join(';');
+    }
     if (element.localName == 'img' ||
         element.localName == 'video' ||
         element.localName == 'source') {
@@ -224,6 +240,7 @@ class _LibraryReaderScreenState extends State<LibraryReaderScreen> {
                   _html,
                   baseUrl: widget.controller.library.api.endpoint,
                   factoryBuilder: () => _DivanWidgetFactory(),
+                  customStylesBuilder: resolveCustomFontStyles,
                   customWidgetBuilder: (element) {
                     if (element.localName == 'video') {
                       final src =

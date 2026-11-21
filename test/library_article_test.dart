@@ -4,6 +4,25 @@ import 'package:hajqasem_app/domain/library.dart';
 import 'package:hajqasem_app/ui/library_reader_screen.dart';
 
 void main() {
+  test('reader preserves supported editor font families', () {
+    final output = html.parseFragment(
+      readableHtml(
+        '<p style="font-family: IranNastaliq">نستعلیق</p>'
+        '<p style="font-family: &quot;B Nazanin&quot;">نازنین</p>'
+        '<p style="font-family: IranSans">ایران‌سنس</p>'
+        '<p style="font-family: EvilFont; background-image: url(javascript:bad)">متن</p>',
+        Uri.parse('https://divanansar.ir/api.php'),
+      ),
+    );
+
+    final paragraphs = output.querySelectorAll('p');
+    expect(paragraphs[0].attributes['style'], 'font-family:IranNastaliq');
+    expect(paragraphs[1].attributes['style'], 'font-family:BNazanin');
+    // IranSans is not bundled; the reader maps it to its bundled sans fallback.
+    expect(paragraphs[2].attributes['style'], 'font-family:Vazirmatn');
+    expect(paragraphs[3].attributes.containsKey('style'), isFalse);
+  });
+
   test('reader keeps safe inline images and uploaded videos playable', () {
     final output = html.parseFragment(
       readableHtml(

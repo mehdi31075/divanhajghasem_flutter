@@ -7,6 +7,7 @@ import '../domain/library.dart' show plainHtml;
 import 'account_login_dialog.dart';
 import 'library_reader_screen.dart' show readableHtml;
 import 'theme.dart';
+import 'widgets.dart';
 
 class AnnouncementReaderScreen extends StatefulWidget {
   const AnnouncementReaderScreen({
@@ -194,6 +195,7 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                 child: HtmlWidget(
                   html,
                   baseUrl: endpoint,
+                  customStylesBuilder: resolveCustomFontStyles,
                   textStyle: TextStyle(
                     fontSize: widget.controller.textSize,
                     height: 1.8,

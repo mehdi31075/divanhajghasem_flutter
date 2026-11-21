@@ -41,3 +41,24 @@ flutter:
           weight: 500
         - asset: assets/fonts/Vazirmatn-Bold.ttf
           weight: 700
+    - family: IranNastaliq
+      fonts:
+        - asset: assets/fonts/IranNastaliq.ttf
+    - family: B Nazanin
+      fonts:
+        - asset: assets/fonts/BNazanin.ttf
+    - family: BNazanin
+      fonts:
+        - asset: assets/fonts/BNazanin.ttf
+    - family: B Yekan
+      fonts:
+        - asset: assets/fonts/BYekan.ttf
+    - family: BYekan
+      fonts:
+        - asset: assets/fonts/BYekan.ttf
+    - family: B Roya
+      fonts:
+        - asset: assets/fonts/BRoya.ttf
+    - family: BRoya
+      fonts:
+        - asset: assets/fonts/BRoya.ttf
