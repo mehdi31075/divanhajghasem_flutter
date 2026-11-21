@@ -5,7 +5,6 @@ import '../application/notebook_controller.dart';
 import 'announcement_reader_screen.dart';
 import 'announcements_screen.dart';
 import 'categories_screen.dart';
-import 'content_page_screen.dart';
 import 'settings_screen.dart';
 import 'support_screen.dart';
 import 'theme.dart';
@@ -184,27 +183,6 @@ class _HomeState extends State<_Home> {
     }
   }
 
-  static const _fallbackPages = [
-    (
-      slug: 'first-talk',
-      title: 'سخن اول',
-      subtitle: 'سخنی پیش از ورود به دیوان',
-      icon: Icons.bookmark_border_rounded,
-    ),
-    (
-      slug: 'last-talk',
-      title: 'سخن آخر',
-      subtitle: 'سخن پایانی با همراهان دیوان',
-      icon: Icons.menu_book_rounded,
-    ),
-    (
-      slug: 'contact',
-      title: 'تماس با ما',
-      subtitle: 'راه‌های ارتباط با انصارالحسین(ع)',
-      icon: Icons.mail_outline_rounded,
-    ),
-  ];
-
   Widget _buildCard({
     required Key key,
     required String title,
@@ -246,11 +224,7 @@ class _HomeState extends State<_Home> {
                       color: theme.iconBackground,
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: Icon(
-                      icon,
-                      color: theme.iconColor,
-                      size: 26,
-                    ),
+                    child: Icon(icon, color: theme.iconColor, size: 26),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -352,14 +326,15 @@ class _HomeState extends State<_Home> {
                       Text(
                         AppConfig.appName,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: NotebookColors.teal,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          color: NotebookColors.teal,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         AppConfig.welcomeMessage,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
                               fontWeight: FontWeight.bold,
                               fontSize: 22,
                             ),
@@ -376,16 +351,7 @@ class _HomeState extends State<_Home> {
             for (var i = 0; i < publicItems.length; i++) ...[
               () {
                 final item = publicItems[i];
-                Key key;
-                if (item.title.contains('سخن اول')) {
-                  key = const Key('page-first-talk');
-                } else if (item.title.contains('سخن آخر')) {
-                  key = const Key('page-last-talk');
-                } else if (item.title.contains('تماس با ما')) {
-                  key = const Key('page-contact');
-                } else {
-                  key = Key('public-announcement-${item.id}');
-                }
+                Key key = Key('public-announcement-${item.id}');
 
                 return _buildCard(
                   key: key,
@@ -398,28 +364,6 @@ class _HomeState extends State<_Home> {
                       builder: (_) => AnnouncementReaderScreen(
                         controller: widget.controller,
                         announcement: item,
-                      ),
-                    ),
-                  ),
-                );
-              }(),
-            ]
-          else
-            for (var i = 0; i < _fallbackPages.length; i++) ...[
-              () {
-                final page = _fallbackPages[i];
-                return _buildCard(
-                  key: Key('page-${page.slug}'),
-                  title: page.title,
-                  subtitle: page.subtitle,
-                  icon: page.icon,
-                  onTap: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ContentPageScreen(
-                        controller: widget.controller,
-                        slug: page.slug,
-                        label: page.title,
                       ),
                     ),
                   ),

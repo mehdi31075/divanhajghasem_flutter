@@ -348,17 +348,6 @@ void main() {
       expect(find.byKey(const Key('announcements-card')), findsNothing);
       expect(find.text('دسته‌بندی‌های دیوان انصارالحسین(ع)'), findsNothing);
 
-      // Verify initial public cards exist and have accessible height >= 76px
-      final firstTalk = find.byKey(const Key('page-first-talk'));
-      final lastTalk = find.byKey(const Key('page-last-talk'));
-      final contact = find.byKey(const Key('page-contact'));
-      expect(firstTalk, findsOneWidget);
-      expect(lastTalk, findsOneWidget);
-      expect(contact, findsOneWidget);
-
-      final size = tester.getSize(firstTalk);
-      expect(size.height, greaterThanOrEqualTo(76.0));
-
       // Test dynamic public announcement from server with custom icon
       controller.publicAnnouncements = [
         Announcement(
