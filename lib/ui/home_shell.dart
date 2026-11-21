@@ -166,6 +166,8 @@ class _Home extends StatefulWidget {
 }
 
 class _HomeState extends State<_Home> {
+  bool _hasError = false;
+
   @override
   void initState() {
     super.initState();
@@ -179,7 +181,18 @@ class _HomeState extends State<_Home> {
     if (mounted) {
       try {
         await widget.controller.refreshPublicAnnouncements();
-      } catch (_) {}
+        if (mounted && _hasError) {
+          setState(() {
+            _hasError = false;
+          });
+        }
+      } catch (_) {
+        if (mounted && widget.controller.publicAnnouncements.isEmpty) {
+          setState(() {
+            _hasError = true;
+          });
+        }
+      }
     }
   }
 
@@ -369,7 +382,49 @@ class _HomeState extends State<_Home> {
                   ),
                 );
               }(),
-            ],
+            ]
+          else if (_hasError)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                children: [
+                  const SoftMessage(
+                    title: 'عدم اتصال به سرور',
+                    message:
+                        'امکان دریافت اعلام‌های عمومی وجود ندارد. لطفاً اتصال اینترنت را بررسی کنید.',
+                    isError: true,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(180, 52),
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _hasError = false;
+                      });
+                      unawaited(_load());
+                    },
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('تلاش مجدد'),
+                  ),
+                ],
+              ),
+            )
+          else
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: Text(
+                  'در حال حاضر اعلامی برای نمایش وجود ندارد.',
+                  style: TextStyle(
+                    fontFamily: 'Vazirmatn',
+                    color: NotebookColors.muted,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

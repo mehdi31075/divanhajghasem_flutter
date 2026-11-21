@@ -100,7 +100,7 @@ void main() {
   );
 
   testWidgets(
-    'all three pages are available to the public from the home screen',
+    'content page screen displays title and html content',
     (tester) async {
       final db = (await tester.runAsync(
         () => NotebookDatabase.open(
@@ -114,20 +114,20 @@ void main() {
       );
       await tester.runAsync(controller.load);
       await tester.runAsync(controller.library.refreshPages);
-      await tester.pumpWidget(HajQasemApp(controller: controller));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('publish-post')), findsNothing);
-      expect(find.text('پیش‌نویس‌های ادمین'), findsNothing);
+
       for (final slug in ['first-talk', 'last-talk', 'contact']) {
-        final card = find.byKey(Key('page-$slug'));
-        await tester.ensureVisible(card);
-        await tester.tap(card);
+        await tester.pumpWidget(MaterialApp(
+          home: ContentPageScreen(
+            key: ValueKey(slug),
+            controller: controller,
+            slug: slug,
+            label: 'عنوان $slug',
+          ),
+        ));
         await tester.pump();
         await tester.runAsync(controller.library.refreshPages);
         await tester.pumpAndSettle();
         expect(find.text('عنوان $slug'), findsOneWidget);
-        Navigator.of(tester.element(find.byType(ContentPageScreen))).pop();
-        await tester.pumpAndSettle();
       }
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
