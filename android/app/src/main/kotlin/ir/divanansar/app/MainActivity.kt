@@ -1,4 +1,4 @@
-package ir.hajqasem.hajqasem_app
+package ir.divanansar.app
 
 import io.flutter.embedding.android.FlutterActivity
 
