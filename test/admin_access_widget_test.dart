@@ -3,25 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:hajqasem_app/application/notebook_controller.dart';
-import 'package:hajqasem_app/data/notebook_database.dart';
-import 'package:hajqasem_app/data/legacy_api.dart';
-import 'package:hajqasem_app/data/post_api.dart';
-import 'package:hajqasem_app/domain/library.dart';
-import 'package:hajqasem_app/main.dart';
-import 'package:hajqasem_app/ui/library_reader_screen.dart';
+import 'package:divanansar/application/notebook_controller.dart';
+import 'package:divanansar/data/notebook_database.dart';
+import 'package:divanansar/data/legacy_api.dart';
+import 'package:divanansar/data/post_api.dart';
+import 'package:divanansar/domain/library.dart';
+import 'package:divanansar/main.dart';
+import 'package:divanansar/ui/library_reader_screen.dart';
 
 void main() {
   sqfliteFfiInit();
 
-  testWidgets('the public app has no admin login or content actions', (
-    tester,
-  ) async {
+  testWidgets('the public app has no admin login or content actions', (tester) async {
     final db = (await tester.runAsync(
-      () => NotebookDatabase.open(
-        path: inMemoryDatabasePath,
-        factory: databaseFactoryFfi,
-      ),
+      () => NotebookDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi),
     ))!;
     var loginRequests = 0;
     final api = PostApi(
@@ -33,13 +28,11 @@ void main() {
     );
     final controller = NotebookController(
       db,
-      api: LegacyApi(
-        client: MockClient((_) async => http.Response('[]', 200)),
-      ),
+      api: LegacyApi(client: MockClient((_) async => http.Response('[]', 200))),
       postApi: api,
     );
     await tester.runAsync(controller.load);
-    await tester.pumpWidget(HajQasemApp(controller: controller));
+    await tester.pumpWidget(DivanAnsarApp(controller: controller));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('notes-tab')), findsNothing);
     expect(find.byKey(const Key('new-note')), findsNothing);
@@ -59,14 +52,9 @@ void main() {
     await tester.runAsync(db.close);
   });
 
-  testWidgets('reader never exposes server edit or delete actions', (
-    tester,
-  ) async {
+  testWidgets('reader never exposes server edit or delete actions', (tester) async {
     final db = (await tester.runAsync(
-      () => NotebookDatabase.open(
-        path: inMemoryDatabasePath,
-        factory: databaseFactoryFfi,
-      ),
+      () => NotebookDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi),
     ))!;
     final controller = NotebookController(
       db,

@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:hajqasem_app/application/notebook_controller.dart';
-import 'package:hajqasem_app/data/legacy_api.dart';
-import 'package:hajqasem_app/data/notebook_database.dart';
-import 'package:hajqasem_app/data/post_api.dart';
-import 'package:hajqasem_app/domain/note.dart';
+import 'package:divanansar/application/notebook_controller.dart';
+import 'package:divanansar/data/legacy_api.dart';
+import 'package:divanansar/data/notebook_database.dart';
+import 'package:divanansar/data/post_api.dart';
+import 'package:divanansar/domain/note.dart';
 import 'post_service_test.dart' show FakePhp;
 import 'token_api_test.dart' show token, reply;
 
@@ -40,9 +40,7 @@ class FakeTokenPhp extends FakePhp {
     final id = request.bodyFields['id'];
     final forwarded = http.Request(
       'POST',
-      endpoint
-          .resolve(path)
-          .replace(queryParameters: id == null ? null : {'id': id}),
+      endpoint.resolve(path).replace(queryParameters: id == null ? null : {'id': id}),
     )..bodyFields = request.bodyFields;
     await super.handle(forwarded);
     return reply({'ok': true});
@@ -55,17 +53,11 @@ void main() {
   late NotebookController controller;
   late FakeTokenPhp server;
   setUp(() async {
-    db = await NotebookDatabase.open(
-      path: inMemoryDatabasePath,
-      factory: databaseFactoryFfi,
-    );
+    db = await NotebookDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi);
     server = FakeTokenPhp();
     controller = NotebookController(
       db,
-      api: LegacyApi(
-        endpoint: server.endpoint,
-        client: MockClient(server.handle),
-      ),
+      api: LegacyApi(endpoint: server.endpoint, client: MockClient(server.handle)),
       postApi: PostApi(server.endpoint, client: MockClient(server.handle)),
     );
     await controller.refreshCategories();
@@ -84,32 +76,29 @@ void main() {
     ),
   );
 
-  test(
-    'token create/edit/delete verify the public API and keep no published local note',
-    () async {
-      final note = await draft();
-      expect(await controller.publish(note), isNull);
-      expect(await db.note(note.id), isNull);
-      final article = server.articles.single;
-      final edit = await controller.save(
-        Note.empty().copyWith(
-          title: 'عنوان ویرایش‌شده',
-          subtitle: article.subtitle,
-          body: article.htmlBody,
-          bodyIsHtml: true,
-          serverBase: jsonEncode(article.toJson()),
-          serverSource: server.endpoint.toString(),
-          categoryId: controller.library.noteCategoryId('61'),
-        ),
-      );
-      expect(await controller.publish(edit), isNull);
-      expect(server.articles.single.title, 'عنوان ویرایش‌شده');
-      await controller.posts.delete(server.articles.single);
-      expect(server.articles, isEmpty);
-      expect(server.posts, 3);
-      expect(server.panelRequests, 0);
-    },
-  );
+  test('token create/edit/delete verify the public API and keep no published local note', () async {
+    final note = await draft();
+    expect(await controller.publish(note), isNull);
+    expect(await db.note(note.id), isNull);
+    final article = server.articles.single;
+    final edit = await controller.save(
+      Note.empty().copyWith(
+        title: 'عنوان ویرایش‌شده',
+        subtitle: article.subtitle,
+        body: article.htmlBody,
+        bodyIsHtml: true,
+        serverBase: jsonEncode(article.toJson()),
+        serverSource: server.endpoint.toString(),
+        categoryId: controller.library.noteCategoryId('61'),
+      ),
+    );
+    expect(await controller.publish(edit), isNull);
+    expect(server.articles.single.title, 'عنوان ویرایش‌شده');
+    await controller.posts.delete(server.articles.single);
+    expect(server.articles, isEmpty);
+    expect(server.posts, 3);
+    expect(server.panelRequests, 0);
+  });
 
   test('expired token never posts and retains the draft', () async {
     final note = await draft();
@@ -120,37 +109,28 @@ void main() {
     expect(await controller.posts.pendingDraft(note.id), isFalse);
   });
 
-  test(
-    'definite rejection releases operation journal for correction without losing the draft',
-    () async {
-      final note = await draft();
-      server.rejectWrite = true;
-      await expectLater(controller.publish(note), throwsA(isA<PostRejected>()));
-      expect(await controller.posts.pendingDraft(note.id), isFalse);
-      expect(await db.note(note.id), isNotNull);
-      expect(server.posts, 0);
-      server.rejectWrite = false;
-      expect(await controller.publish(note), isNull);
-      expect(server.posts, 1);
-    },
-  );
+  test('definite rejection releases operation journal for correction without losing the draft', () async {
+    final note = await draft();
+    server.rejectWrite = true;
+    await expectLater(controller.publish(note), throwsA(isA<PostRejected>()));
+    expect(await controller.posts.pendingDraft(note.id), isFalse);
+    expect(await db.note(note.id), isNotNull);
+    expect(server.posts, 0);
+    server.rejectWrite = false;
+    expect(await controller.publish(note), isNull);
+    expect(server.posts, 1);
+  });
 
-  test(
-    'connection loss after token POST is reconciled read-only with no duplicate',
-    () async {
-      final note = await draft();
-      server.failReadAfterPost = true;
-      server.timeoutAfterPost = true;
-      await expectLater(
-        controller.publish(note),
-        throwsA(isA<PostUnconfirmed>()),
-      );
-      expect(await controller.posts.pendingDraft(note.id), isTrue);
-      expect(await db.note(note.id), isNotNull);
-      server.offline = false;
-      expect(await controller.publish(note), isNull);
-      expect(server.posts, 1);
-      expect(server.articles.length, 1);
-    },
-  );
+  test('connection loss after token POST is reconciled read-only with no duplicate', () async {
+    final note = await draft();
+    server.failReadAfterPost = true;
+    server.timeoutAfterPost = true;
+    await expectLater(controller.publish(note), throwsA(isA<PostUnconfirmed>()));
+    expect(await controller.posts.pendingDraft(note.id), isTrue);
+    expect(await db.note(note.id), isNotNull);
+    server.offline = false;
+    expect(await controller.publish(note), isNull);
+    expect(server.posts, 1);
+    expect(server.articles.length, 1);
+  });
 }

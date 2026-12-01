@@ -5,8 +5,8 @@ class SiteUrls {
   static Uri media(Uri uri, Uri endpoint) {
     if (!['http', 'https'].contains(uri.scheme)) return uri;
     if ({
-      'divanhajghasem.ir',
-      'www.divanhajghasem.ir',
+      'divanAnsar.ir',
+      'www.divanAnsar.ir',
       'divanansar.ir',
       'www.divanansar.ir',
       'localhost',

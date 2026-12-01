@@ -51,7 +51,7 @@ class _NotebookBootstrapState extends State<NotebookBootstrap> {
     future: _startup,
     builder: (context, snapshot) {
       if (snapshot.hasData) {
-        return HajQasemApp(controller: snapshot.data!);
+        return DivanAnsarApp(controller: snapshot.data!);
       }
       return MaterialApp(
         locale: const Locale('fa'),
@@ -91,8 +91,8 @@ class _NotebookBootstrapState extends State<NotebookBootstrap> {
   );
 }
 
-class HajQasemApp extends StatelessWidget {
-  const HajQasemApp({super.key, required this.controller});
+class DivanAnsarApp extends StatelessWidget {
+  const DivanAnsarApp({super.key, required this.controller});
   final NotebookController controller;
   @override
   Widget build(BuildContext context) => MaterialApp(

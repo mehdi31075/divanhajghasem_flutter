@@ -80,7 +80,7 @@ class _HomeShellState extends State<HomeShell> {
             key: Key('categories-tab'),
             icon: Icon(Icons.grid_view_outlined),
             selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'دسته‌بندی‌ها',
+            label: 'دسته‌ها',
           ),
           NavigationDestination(
             key: Key('announcements-tab'),
@@ -305,61 +305,6 @@ class _HomeState extends State<_Home> {
       },
       child: PageBody(
         children: [
-          // Welcome Header Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-            decoration: BoxDecoration(
-              color: NotebookColors.soft,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: NotebookColors.teal.withValues(alpha: 0.12),
-                width: 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: NotebookColors.teal,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(
-                    Icons.menu_book_rounded,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppConfig.appName,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: NotebookColors.teal,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        AppConfig.welcomeMessage,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 22,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
           if (hasPublic)
             for (var i = 0; i < publicItems.length; i++) ...[
               () {
@@ -420,7 +365,7 @@ class _HomeState extends State<_Home> {
                   style: TextStyle(
                     fontFamily: 'Vazirmatn',
                     color: NotebookColors.muted,
-                    fontSize: 16,
+                    fontSize: NotebookTypeScale.small,
                   ),
                 ),
               ),

@@ -2,10 +2,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:hajqasem_app/application/notebook_controller.dart';
-import 'package:hajqasem_app/data/legacy_api.dart';
-import 'package:hajqasem_app/data/notebook_database.dart';
-import 'package:hajqasem_app/domain/note.dart';
+import 'package:divanansar/application/notebook_controller.dart';
+import 'package:divanansar/data/legacy_api.dart';
+import 'package:divanansar/data/notebook_database.dart';
+import 'package:divanansar/domain/note.dart';
 import 'legacy_api_test.dart' show apiResponse, categoryJson;
 
 void main() {

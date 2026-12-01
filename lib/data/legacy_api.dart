@@ -262,7 +262,10 @@ class LegacyApi {
     );
     final list = decoded['announcements'];
     if (list is! List) return [];
-    return list.whereType<Map<String, dynamic>>().map(Announcement.fromJson).toList();
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(Announcement.fromJson)
+        .toList();
   }
 
   Future<List<Announcement>> userAnnouncements(String token) async {
@@ -292,9 +295,14 @@ class LegacyApi {
     }).toList();
   }
 
-  Future<void> recordAnnouncementView(String token, String announcementId) async {
+  Future<void> recordAnnouncementView(
+    String token,
+    String announcementId,
+  ) async {
     try {
-      await _supportPost('announcement_view', {'id': announcementId}, token: token);
+      await _supportPost('announcement_view', {
+        'id': announcementId,
+      }, token: token);
     } catch (_) {}
   }
 
@@ -342,7 +350,9 @@ class LegacyApi {
   }
 
   Future<void> deleteAnnouncementComment(String token, String commentId) async {
-    await _supportPost('announcement_comment_delete', {'id': commentId}, token: token);
+    await _supportPost('announcement_comment_delete', {
+      'id': commentId,
+    }, token: token);
   }
 
   Future<void> logoutSupport(String token) async {
@@ -381,25 +391,24 @@ class LegacyApi {
   }
 
   Uri? categoryImage(LibraryCategory category) {
-    var path = category.image.trim();
-    if (path.isEmpty) return null;
-    path = path
-        .replaceAll('/index.php/upload/', '/upload/')
-        .replaceAll('index.php/upload/', 'upload/');
-    final parsed = Uri.tryParse(path);
-    final uri = parsed?.isAbsolute == true
-        ? SiteUrls.media(parsed!, endpoint)
-        : Uri(
-            scheme: endpoint.scheme,
-            host: endpoint.host,
-            port: endpoint.hasPort ? endpoint.port : null,
-            path: path.startsWith('/')
-                ? path
-                : path.startsWith('upload/')
-                ? '/$path'
-                : '/upload/category/$path',
-          );
-    return uri.scheme == 'http' || uri.scheme == 'https' ? uri : null;
+    final raw = category.image.trim();
+    if (raw.isEmpty) return null;
+    final parsed = Uri.tryParse(raw);
+    final path = parsed?.isAbsolute == true ? parsed!.path : raw;
+    final segments = path.split('/').where((part) => part.isNotEmpty).toList();
+    if (segments.isEmpty) return null;
+    final filename = segments.last;
+    if (!RegExp(
+      r'^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(png|jpe?g|gif|webp)$',
+      caseSensitive: false,
+    ).hasMatch(filename)) {
+      return null;
+    }
+    return endpoint
+        .resolve('mobile-api.php')
+        .replace(
+          queryParameters: {'action': 'category_image', 'file': filename},
+        );
   }
 
   void close() => client.close();

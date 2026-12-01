@@ -5,18 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:hajqasem_app/application/notebook_controller.dart';
-import 'package:hajqasem_app/data/legacy_api.dart';
-import 'package:hajqasem_app/data/library_repository.dart';
-import 'package:hajqasem_app/data/notebook_database.dart';
-import 'package:hajqasem_app/domain/note.dart';
-import 'package:hajqasem_app/main.dart';
-import 'package:hajqasem_app/ui/content_page_screen.dart';
+import 'package:divanansar/application/notebook_controller.dart';
+import 'package:divanansar/data/legacy_api.dart';
+import 'package:divanansar/data/library_repository.dart';
+import 'package:divanansar/data/notebook_database.dart';
+import 'package:divanansar/domain/note.dart';
+import 'package:divanansar/main.dart';
+import 'package:divanansar/ui/content_page_screen.dart';
 
-List<Map<String, Object>> pages({
-  String body = '<p>متن سرور</p>',
-  int revision = 1,
-}) => [
+List<Map<String, Object>> pages({String body = '<p>متن سرور</p>', int revision = 1}) => [
   for (final slug in ['first-talk', 'last-talk', 'contact'])
     {
       'slug': slug,
@@ -31,107 +28,72 @@ http.Response response(List<Map<String, Object>> records) =>
 
 void main() {
   sqfliteFfiInit();
-  test(
-    'public pages use a separate endpoint and reject missing or duplicate records',
-    () async {
-      var records = pages();
-      final api = LegacyApi(
-        client: MockClient((request) async {
-          expect(
-            request.url.toString(),
-            'https://divanansar.ir/index.php/pages.php',
-          );
-          expect(request.headers.containsKey('authorization'), false);
-          return response(records);
-        }),
-      );
-      addTearDown(api.close);
-      expect((await api.pages()).length, 3);
-      records = [pages().first];
-      await expectLater(api.pages(), throwsFormatException);
-      records = [pages().first, pages().first, pages().last];
-      await expectLater(api.pages(), throwsFormatException);
-    },
-  );
+  test('public pages use a separate endpoint and reject missing or duplicate records', () async {
+    var records = pages();
+    final api = LegacyApi(
+      client: MockClient((request) async {
+        expect(request.url.toString(), 'https://divanansar.ir/index.php/pages.php');
+        expect(request.headers.containsKey('authorization'), false);
+        return response(records);
+      }),
+    );
+    addTearDown(api.close);
+    expect((await api.pages()).length, 3);
+    records = [pages().first];
+    await expectLater(api.pages(), throwsFormatException);
+    records = [pages().first, pages().first, pages().last];
+    await expectLater(api.pages(), throwsFormatException);
+  });
 
-  test(
-    'pages survive restart and failed refresh without overwriting drafts',
-    () async {
-      final folder = await Directory.systemTemp.createTemp('divan-pages-');
-      var db = await NotebookDatabase.open(
-        path: '${folder.path}/db',
-        factory: databaseFactoryFfi,
-      );
-      var online = true;
-      final api = LegacyApi(
-        client: MockClient((_) async {
-          if (!online) throw const SocketException('offline');
-          return response(pages());
-        }),
-      );
-      try {
-        final note = await db.save(
-          Note.empty().copyWith(body: 'پیش‌نویس محفوظ'),
-        );
-        await LibraryRepository(db, api).refreshPages();
-        await db.close();
-        db = await NotebookDatabase.open(
-          path: '${folder.path}/db',
-          factory: databaseFactoryFfi,
-        );
-        online = false;
-        final library = LibraryRepository(db, api);
-        await expectLater(
-          library.refreshPages(),
-          throwsA(isA<SocketException>()),
-        );
-        expect(
-          (await library.cachedPages())!.first.htmlBody,
-          '<p>متن سرور</p>',
-        );
-        expect((await db.note(note.id))!.body, 'پیش‌نویس محفوظ');
-        expect(await db.pendingCount(), 1);
-      } finally {
-        await db.close();
-        api.close();
-        await folder.delete(recursive: true);
-      }
-    },
-  );
+  test('pages survive restart and failed refresh without overwriting drafts', () async {
+    final folder = await Directory.systemTemp.createTemp('divan-pages-');
+    var db = await NotebookDatabase.open(path: '${folder.path}/db', factory: databaseFactoryFfi);
+    var online = true;
+    final api = LegacyApi(
+      client: MockClient((_) async {
+        if (!online) throw const SocketException('offline');
+        return response(pages());
+      }),
+    );
+    try {
+      final note = await db.save(Note.empty().copyWith(body: 'پیش‌نویس محفوظ'));
+      await LibraryRepository(db, api).refreshPages();
+      await db.close();
+      db = await NotebookDatabase.open(path: '${folder.path}/db', factory: databaseFactoryFfi);
+      online = false;
+      final library = LibraryRepository(db, api);
+      await expectLater(library.refreshPages(), throwsA(isA<SocketException>()));
+      expect((await library.cachedPages())!.first.htmlBody, '<p>متن سرور</p>');
+      expect((await db.note(note.id))!.body, 'پیش‌نویس محفوظ');
+      expect(await db.pendingCount(), 1);
+    } finally {
+      await db.close();
+      api.close();
+      await folder.delete(recursive: true);
+    }
+  });
 
-  testWidgets(
-    'content page screen displays title and html content',
-    (tester) async {
-      final db = (await tester.runAsync(
-        () => NotebookDatabase.open(
-          path: inMemoryDatabasePath,
-          factory: databaseFactoryFfi,
+  testWidgets('content page screen displays title and html content', (tester) async {
+    final db = (await tester.runAsync(
+      () => NotebookDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi),
+    ))!;
+    final controller = NotebookController(db, api: LegacyApi(client: MockClient((_) async => response(pages()))));
+    await tester.runAsync(controller.load);
+    await tester.runAsync(controller.library.refreshPages);
+
+    for (final slug in ['first-talk', 'last-talk', 'contact']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ContentPageScreen(key: ValueKey(slug), controller: controller, slug: slug, label: 'عنوان $slug'),
         ),
-      ))!;
-      final controller = NotebookController(
-        db,
-        api: LegacyApi(client: MockClient((_) async => response(pages()))),
       );
-      await tester.runAsync(controller.load);
+      await tester.pump();
       await tester.runAsync(controller.library.refreshPages);
-
-      for (final slug in ['first-talk', 'last-talk', 'contact']) {
-        await tester.pumpWidget(MaterialApp(
-          home: ContentPageScreen(
-            key: ValueKey(slug),
-            controller: controller,
-            slug: slug,
-            label: 'عنوان $slug',
-          ),
-        ));
-        await tester.pump();
-        await tester.runAsync(controller.library.refreshPages);
-        await tester.pumpAndSettle();
-        expect(find.text('عنوان $slug'), findsOneWidget);
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
-      await tester.runAsync(db.close);
-    },
-  );
+      await tester.pumpAndSettle();
+      expect(find.text('عنوان $slug'), findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+    await tester.runAsync(db.close);
+  });
 }

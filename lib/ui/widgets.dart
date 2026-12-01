@@ -4,13 +4,19 @@ import 'theme.dart';
 
 Map<String, String>? resolveCustomFontStyles(dom.Element element) {
   final style = element.attributes['style'];
-  if (style == null || !style.toLowerCase().contains('font-family')) return null;
+  if (style == null || !style.toLowerCase().contains('font-family')) {
+    return null;
+  }
   final match = RegExp(
     r'font-family\s*:\s*([^;]+)',
     caseSensitive: false,
   ).firstMatch(style);
   if (match != null) {
-    final family = match.group(1)!.trim().replaceAll("'", '').replaceAll('"', '');
+    final family = match
+        .group(1)!
+        .trim()
+        .replaceAll("'", '')
+        .replaceAll('"', '');
     final lower = family.toLowerCase();
     if (lower.contains('nastaliq') || family.contains('نستعلیق')) {
       return {'font-family': 'IranNastaliq'};

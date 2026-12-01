@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hajqasem_app/domain/jalali_date.dart';
+import 'package:divanansar/domain/jalali_date.dart';
 
 class _FakeDateService implements JalaliDateService {
   @override

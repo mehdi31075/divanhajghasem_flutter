@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hajqasem_app/data/token_vault.dart';
+import 'package:divanansar/data/token_vault.dart';
 
 void main() {
   test('browser token vault keeps a session across app instances', () async {

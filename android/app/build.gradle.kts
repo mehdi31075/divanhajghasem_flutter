@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -15,7 +16,7 @@ val signingProperties = Properties().apply {
 }
 val hasReleaseSigning = signingPropertiesFile.exists()
 
-android {
+extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "ir.divanansar.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -23,10 +24,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -58,6 +55,12 @@ android {
             // for developers who have not created a local key.properties file.
             signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

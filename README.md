@@ -30,7 +30,7 @@ Flutter از مسیر `https://divanansar.ir/index.php/api.php` به route لا�
 
 ## ادامه کار در Codex
 
-بسته را باز کنید و پوشه `hajqasem_app` را به‌عنوان پروژه در Codex یا افزونه Codex داخل IDE انتخاب کنید. دستورهای ادامه کار در `AGENTS.md` قرار دارد و شرح تصمیم‌ها در `docs/PROJECT_CONTEXT.md` آمده است. این بسته فایل پروژه است؛ به نشست یا مخزن موجود شما در Codex به‌طور خودکار متصل نشده است.
+بسته را باز کنید و پوشه `divanansar` را به‌عنوان پروژه در Codex یا افزونه Codex داخل IDE انتخاب کنید. دستورهای ادامه کار در `AGENTS.md` قرار دارد و شرح تصمیم‌ها در `docs/PROJECT_CONTEXT.md` آمده است. این بسته فایل پروژه است؛ به نشست یا مخزن موجود شما در Codex به‌طور خودکار متصل نشده است.
 
 ## راه‌اندازی
 
@@ -110,8 +110,8 @@ endpoint نوشتن، عنوان فرعی را الزامی می‌داند. ت�
 
 ## مخزن‌ها و API توکن
 
-- Flutter: https://github.com/mehdi31075/divanhajghasem_flutter
-- PHP: https://github.com/mehdi31075/divanhajghasem_backend
+- Flutter: https://github.com/mehdi31075/divanAnsar_flutter
+- PHP: https://github.com/mehdi31075/divanAnsar_backend
 
 `divan.code-workspace` را باز کنید تا Flutter و PHP با دو مخزن مستقل در همین ادیتور دیده شوند. در clone تازه، مخزن PHP را داخل `backend/` clone کنید؛ این پوشه از Git پروژهٔ Flutter کنار گذاشته شده است.
 

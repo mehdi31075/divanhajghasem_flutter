@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, urlencode
 
 ROOT = Path(__file__).resolve().parents[1] / "build" / "web"
-UPSTREAM = "http://divanhajghasem.ir"
+UPSTREAM = "http://divanAnsar.ir"
 
 
 class Handler(SimpleHTTPRequestHandler):

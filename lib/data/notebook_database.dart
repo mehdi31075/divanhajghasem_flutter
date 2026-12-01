@@ -20,8 +20,8 @@ class NotebookDatabase {
     final databasePath =
         path ??
         (kIsWeb
-            ? 'hajqasem.db'
-            : p.join(await sqlFactory.getDatabasesPath(), 'hajqasem.db'));
+            ? 'divanansar.db'
+            : p.join(await sqlFactory.getDatabasesPath(), 'divanansar.db'));
     final db = await sqlFactory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(

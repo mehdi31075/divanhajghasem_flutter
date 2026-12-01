@@ -13,10 +13,10 @@ abstract final class NotebookColors {
 }
 
 abstract final class NotebookTypeScale {
-  static const small = 16.0;
-  static const body = 20.0;
-  static const title = 24.0;
-  static const display = 28.0;
+  static const small = 14.0;
+  static const body = 18.0;
+  static const title = 22.0;
+  static const display = 26.0;
 }
 
 ThemeData notebookTheme() => ThemeData(
@@ -122,6 +122,18 @@ ThemeData notebookTheme() => ThemeData(
       fontWeight: FontWeight.bold,
       color: NotebookColors.ink,
     ),
+  ),
+  navigationBarTheme: NavigationBarThemeData(
+    labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
+      return TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: 12,
+        height: 1.1,
+        fontWeight: states.contains(WidgetState.selected)
+            ? FontWeight.w600
+            : FontWeight.w500,
+      );
+    }),
   ),
   cardTheme: CardThemeData(
     color: Colors.white,

@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../application/app_config.dart';
 import '../application/notebook_controller.dart';
 import '../domain/library.dart';
 import 'library_reader_screen.dart';
 import 'theme.dart';
-import 'web_image_view.dart';
 import 'widgets.dart';
 
 class LibraryScreen extends StatelessWidget {
@@ -75,35 +75,11 @@ class _CategoryCard extends StatelessWidget {
                     color: NotebookColors.soft,
                     child: targetUrl == null
                         ? const _CategoryImagePlaceholder()
-                        : (kIsWeb
-                              ? (platformWebImage(
-                                      url: targetUrl,
-                                      alt: name,
-                                      fit: BoxFit.contain,
-                                    ) ??
-                                    const _CategoryImagePlaceholder())
-                              : Image.network(
-                                  targetUrl.toString(),
-                                  webHtmlElementStrategy:
-                                      WebHtmlElementStrategy.prefer,
-                                  // Category artwork can contain lettering; show it whole.
-                                  fit: BoxFit.contain,
-                                  excludeFromSemantics: true,
-                                  loadingBuilder: (context, child, progress) =>
-                                      progress == null
-                                      ? child
-                                      : const Center(
-                                          child: SizedBox(
-                                            width: 28,
-                                            height: 28,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          ),
-                                        ),
-                                  errorBuilder: (_, _, _) =>
-                                      const _CategoryImagePlaceholder(),
-                                )),
+                        : IgnorePointer(
+                            child: _ThrottledCachedCategoryImage(
+                              imageUrl: targetUrl.toString(),
+                            ),
+                          ),
                   ),
                 ),
                 Expanded(
@@ -169,6 +145,94 @@ class _CategoryImagePlaceholder extends StatelessWidget {
       color: NotebookColors.teal,
     ),
   );
+}
+
+class _ThrottledCachedCategoryImage extends StatefulWidget {
+  const _ThrottledCachedCategoryImage({required this.imageUrl});
+
+  final String imageUrl;
+
+  @override
+  State<_ThrottledCachedCategoryImage> createState() =>
+      _ThrottledCachedCategoryImageState();
+}
+
+class _ThrottledCachedCategoryImageState
+    extends State<_ThrottledCachedCategoryImage> {
+  bool _canLoad = false;
+  int _loadGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _queueLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ThrottledCachedCategoryImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl) {
+      _canLoad = false;
+      _queueLoad();
+    }
+  }
+
+  void _queueLoad() {
+    final generation = ++_loadGeneration;
+    unawaited(
+      _CategoryImageRequestThrottle.waitTurn().then((_) {
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _canLoad = true);
+        }
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_canLoad) {
+      return const Center(
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return CachedNetworkImage(
+      imageUrl: widget.imageUrl,
+      fit: BoxFit.contain,
+      placeholder: (_, _) => const Center(
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+      errorWidget: (_, _, _) => const _CategoryImagePlaceholder(),
+    );
+  }
+}
+
+class _CategoryImageRequestThrottle {
+  static Future<void> _tail = Future<void>.value();
+  static DateTime? _lastRequestAt;
+  static const _minimumInterval = Duration(milliseconds: 350);
+
+  static Future<void> waitTurn() {
+    final ready = Completer<void>();
+    _tail = _tail.then((_) async {
+      final lastRequestAt = _lastRequestAt;
+      if (lastRequestAt != null) {
+        final remaining =
+            _minimumInterval - DateTime.now().difference(lastRequestAt);
+        if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+      }
+      _lastRequestAt = DateTime.now();
+      ready.complete();
+    });
+    return ready.future;
+  }
 }
 
 class LibraryArticlesScreen extends StatelessWidget {
@@ -332,6 +396,7 @@ class _CachedLibraryPageState<T> extends State<_CachedLibraryPage<T>> {
         constraints: const BoxConstraints(maxWidth: 1040),
         child: CustomScrollView(
           key: PageStorageKey(widget.title),
+          cacheExtent: widget.grid ? 0 : null,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

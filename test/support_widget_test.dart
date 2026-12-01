@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:hajqasem_app/application/app_config.dart';
-import 'package:hajqasem_app/application/notebook_controller.dart';
-import 'package:hajqasem_app/data/legacy_api.dart';
-import 'package:hajqasem_app/data/notebook_database.dart';
-import 'package:hajqasem_app/ui/support_screen.dart';
-import 'package:hajqasem_app/ui/theme.dart';
+import 'package:divanansar/application/app_config.dart';
+import 'package:divanansar/application/notebook_controller.dart';
+import 'package:divanansar/data/legacy_api.dart';
+import 'package:divanansar/data/notebook_database.dart';
+import 'package:divanansar/ui/support_screen.dart';
+import 'package:divanansar/ui/theme.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -38,18 +38,13 @@ void main() {
     expect(sizes, {16.0, 20.0, 24.0, 28.0});
   });
 
-  testWidgets('support asks for account only when an anonymous user sends', (
-    tester,
-  ) async {
+  testWidgets('support asks for account only when an anonymous user sends', (tester) async {
     final calls = <String>[];
     final registeredNames = <String>[];
     var sent = false;
     final token = List.filled(64, 'a').join();
     final database = (await tester.runAsync(
-      () => NotebookDatabase.open(
-        path: inMemoryDatabasePath,
-        factory: databaseFactoryFfi,
-      ),
+      () => NotebookDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi),
     ))!;
     final controller = NotebookController(
       database,
@@ -112,10 +107,7 @@ void main() {
 
     expect(find.byKey(const Key('support-send')), findsOneWidget);
     expect(find.byKey(const Key('account-mobile')), findsNothing);
-    await tester.enterText(
-      find.byKey(const Key('support-message')),
-      'پیشنهاد فارسی',
-    );
+    await tester.enterText(find.byKey(const Key('support-message')), 'پیشنهاد فارسی');
     await tester.ensureVisible(find.byKey(const Key('support-send')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('support-send')));
@@ -125,16 +117,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('account-mobile')), '۱۲۳');
     await tester.tap(find.byKey(const Key('account-request-otp')));
     await tester.pumpAndSettle();
-    expect(
-      find.text('شمارهٔ موبایل را به شکل ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید.'),
-      findsOneWidget,
-    );
+    expect(find.text('شمارهٔ موبایل را به شکل ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید.'), findsOneWidget);
     expect(calls, isEmpty);
 
-    await tester.enterText(
-      find.byKey(const Key('account-mobile')),
-      '۰۹۱۲۳۴۵۶۷۸۹',
-    );
+    await tester.enterText(find.byKey(const Key('account-mobile')), '۰۹۱۲۳۴۵۶۷۸۹');
     await tester.ensureVisible(find.byKey(const Key('account-request-otp')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-request-otp')));
@@ -153,49 +139,27 @@ void main() {
     expect(find.byKey(const Key('account-otp')), findsNothing);
     expect(find.byKey(const Key('account-first-name')), findsOneWidget);
     expect(find.byKey(const Key('account-last-name')), findsOneWidget);
-    await tester.ensureVisible(
-      find.byKey(const Key('account-finish-registration')),
-    );
+    await tester.ensureVisible(find.byKey(const Key('account-finish-registration')));
     await tester.tap(find.byKey(const Key('account-finish-registration')));
     await tester.pumpAndSettle();
     expect(find.text('نام را وارد کنید.'), findsOneWidget);
     expect(calls, ['user_start', 'user_verify']);
-    await tester.enterText(
-      find.byKey(const Key('account-first-name')),
-      'مهدی1',
-    );
-    await tester.enterText(
-      find.byKey(const Key('account-last-name')),
-      'آزمایشی',
-    );
+    await tester.enterText(find.byKey(const Key('account-first-name')), 'مهدی1');
+    await tester.enterText(find.byKey(const Key('account-last-name')), 'آزمایشی');
     await tester.tap(find.byKey(const Key('account-finish-registration')));
     await tester.pumpAndSettle();
     expect(find.text('نام را با حروف وارد کنید.'), findsOneWidget);
     expect(calls, ['user_start', 'user_verify']);
     await tester.enterText(find.byKey(const Key('account-first-name')), 'مهدی');
-    await tester.enterText(
-      find.byKey(const Key('account-last-name')),
-      'آزمایشی',
-    );
-    await tester.ensureVisible(
-      find.byKey(const Key('account-finish-registration')),
-    );
+    await tester.enterText(find.byKey(const Key('account-last-name')), 'آزمایشی');
+    await tester.ensureVisible(find.byKey(const Key('account-finish-registration')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-finish-registration')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-mobile')), findsNothing);
-    expect(calls, [
-      'user_start',
-      'user_verify',
-      'user_verify',
-      'support_send',
-      'support_mine',
-    ]);
+    expect(calls, ['user_start', 'user_verify', 'user_verify', 'support_send', 'support_mine']);
     expect(registeredNames, ['مهدی آزمایشی']);
-    await tester.drag(
-      find.byKey(const Key('support-page')).last,
-      const Offset(0, -1200),
-    );
+    await tester.drag(find.byKey(const Key('support-page')).last, const Offset(0, -1200));
     await tester.pumpAndSettle();
     expect(find.text('پاسخ مدیر'), findsNothing);
     expect(find.byKey(const Key('support-message')), findsNothing);
@@ -212,17 +176,12 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('user can send reply to an existing ticket conversation', (
-    tester,
-  ) async {
+  testWidgets('user can send reply to an existing ticket conversation', (tester) async {
     final calls = <String>[];
     final sentReplies = <Map<String, String>>[];
     final token = List.filled(64, 'a').join();
     final database = (await tester.runAsync(
-      () => NotebookDatabase.open(
-        path: inMemoryDatabasePath,
-        factory: databaseFactoryFfi,
-      ),
+      () => NotebookDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi),
     ))!;
     final controller = NotebookController(
       database,
@@ -285,10 +244,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.drag(
-      find.byKey(const Key('support-page')).last,
-      const Offset(0, -400),
-    );
+    await tester.drag(find.byKey(const Key('support-page')).last, const Offset(0, -400));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('support-ticket-31')));
     await tester.pumpAndSettle();
@@ -296,15 +252,9 @@ void main() {
     expect(find.text('پیام اول کاربر'), findsOneWidget);
     expect(find.text('پاسخ اول مدیر'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('support-ticket-reply-input-31')),
-      'تشکر از پیگیری، مشکلم حل شد',
-    );
+    await tester.enterText(find.byKey(const Key('support-ticket-reply-input-31')), 'تشکر از پیگیری، مشکلم حل شد');
     await tester.pumpAndSettle();
-    await tester.drag(
-      find.byKey(const Key('support-page')).last,
-      const Offset(0, -300),
-    );
+    await tester.drag(find.byKey(const Key('support-page')).last, const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('support-ticket-reply-send-31')));
     await tester.pumpAndSettle();
