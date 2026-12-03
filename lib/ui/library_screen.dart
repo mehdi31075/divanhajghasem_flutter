@@ -30,6 +30,19 @@ class LibraryScreen extends StatelessWidget {
     itemBuilder: (context, category) => _CategoryCard(
       category: category,
       image: controller.library.api.categoryImage(category),
+      compact: false,
+      onTap: () => Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              LibraryArticlesScreen(controller: controller, category: category),
+        ),
+      ),
+    ),
+    compactItemBuilder: (context, category) => _CategoryCard(
+      category: category,
+      image: controller.library.api.categoryImage(category),
+      compact: true,
       onTap: () => Navigator.push<void>(
         context,
         MaterialPageRoute<void>(
@@ -45,10 +58,12 @@ class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.category,
     required this.image,
+    required this.compact,
     required this.onTap,
   });
   final LibraryCategory category;
   final Uri? image;
+  final bool compact;
   final VoidCallback onTap;
 
   @override
@@ -66,67 +81,121 @@ class _CategoryCard extends StatelessWidget {
           child: InkWell(
             key: ValueKey('category-${category.id}'),
             onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: ColoredBox(
-                    color: NotebookColors.soft,
-                    child: targetUrl == null
-                        ? const _CategoryImagePlaceholder()
-                        : IgnorePointer(
-                            child: _ThrottledCachedCategoryImage(
-                              imageUrl: targetUrl.toString(),
+            child: compact
+                ? Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 72,
+                          height: 72,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: ColoredBox(
+                              color: NotebookColors.soft,
+                              child: targetUrl == null
+                                  ? const _CategoryImagePlaceholder()
+                                  : _ThrottledCachedCategoryImage(
+                                      imageUrl: targetUrl.toString(),
+                                    ),
                             ),
                           ),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: NotebookTypeScale.body,
-                            height: 1.5,
-                            fontWeight: FontWeight.w600,
-                            color: NotebookColors.ink,
-                          ),
                         ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: NotebookTypeScale.body,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
                                 plainHtml(category.author),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: NotebookTypeScale.small,
-                                  height: 1.5,
                                   color: NotebookColors.muted,
                                 ),
                               ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward,
-                              size: 24,
-                              color: NotebookColors.teal,
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.arrow_forward,
+                          color: NotebookColors.teal,
                         ),
                       ],
                     ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: ColoredBox(
+                          color: NotebookColors.soft,
+                          child: targetUrl == null
+                              ? const _CategoryImagePlaceholder()
+                              : IgnorePointer(
+                                  child: _ThrottledCachedCategoryImage(
+                                    imageUrl: targetUrl.toString(),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: NotebookTypeScale.body,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: NotebookColors.ink,
+                                ),
+                              ),
+                              const Spacer(),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      plainHtml(category.author),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: NotebookTypeScale.small,
+                                        height: 1.5,
+                                        color: NotebookColors.muted,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward,
+                                    size: 24,
+                                    color: NotebookColors.teal,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -280,6 +349,7 @@ class _CachedLibraryPage<T> extends StatefulWidget {
     required this.emptyMessage,
     this.embedded = false,
     this.grid = false,
+    this.compactItemBuilder,
     this.changes,
     this.header,
   });
@@ -291,6 +361,7 @@ class _CachedLibraryPage<T> extends StatefulWidget {
   final String emptyMessage;
   final bool embedded;
   final bool grid;
+  final Widget Function(BuildContext, T)? compactItemBuilder;
   final Listenable? changes;
   final Widget? header;
   @override
@@ -303,6 +374,7 @@ class _CachedLibraryPageState<T> extends State<_CachedLibraryPage<T>> {
   bool _failed = false;
   Object? _failure;
   String _query = '';
+  bool _compactCategories = false;
 
   @override
   void initState() {
@@ -422,6 +494,42 @@ class _CachedLibraryPageState<T> extends State<_CachedLibraryPage<T>> {
                       onChanged: (value) => setState(() => _query = value),
                     ),
                     const SizedBox(height: 16),
+                    if (widget.grid) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  setState(() => _compactCategories = false),
+                              icon: const Icon(Icons.grid_view),
+                              label: const Text('دو ستونه'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 64),
+                                backgroundColor: !_compactCategories
+                                    ? NotebookColors.soft
+                                    : null,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  setState(() => _compactCategories = true),
+                              icon: const Icon(Icons.view_list),
+                              label: const Text('ردیفی'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 64),
+                                backgroundColor: _compactCategories
+                                    ? NotebookColors.soft
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     if (_failed)
                       SoftMessage(
                         title: 'بارگذاری انجام نشد',
@@ -469,15 +577,20 @@ class _CachedLibraryPageState<T> extends State<_CachedLibraryPage<T>> {
                 ),
               ),
             ),
-            if (widget.grid)
+            if (widget.grid && !_compactCategories)
               SliverLayoutBuilder(
                 builder: (context, constraints) {
                   final scaler = MediaQuery.textScalerOf(context);
-                  final minWidth = 156 * (scaler.scale(20) / 20);
+                  final minWidth = 136 * (scaler.scale(20) / 20);
                   final available = constraints.crossAxisExtent - 32;
-                  final columns = ((available + 16) / (minWidth + 16))
-                      .floor()
-                      .clamp(1, 4);
+                  final columns = available < 272
+                      ? 1
+                      : available < 600
+                      ? 2
+                      : ((available + 16) / (minWidth + 16)).floor().clamp(
+                          2,
+                          4,
+                        );
                   final width = (available - 16 * (columns - 1)) / columns;
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -506,7 +619,9 @@ class _CachedLibraryPageState<T> extends State<_CachedLibraryPage<T>> {
                   itemCount: visible.length,
                   itemBuilder: (context, index) => Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: widget.itemBuilder(context, visible[index]),
+                    child: widget.grid && widget.compactItemBuilder != null
+                        ? widget.compactItemBuilder!(context, visible[index])
+                        : widget.itemBuilder(context, visible[index]),
                   ),
                 ),
               ),
