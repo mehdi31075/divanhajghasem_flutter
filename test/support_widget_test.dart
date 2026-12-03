@@ -56,7 +56,7 @@ void main() {
             'user_start' => {
               'ok': true,
               'challenge_id': List.filled(64, 'b').join(),
-              'test_otp': '042613',
+              'resend_after': 60,
               'mode': 'register',
             },
             'user_verify' when request.bodyFields['name'] == null => {
@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-request-otp')));
     await tester.pumpAndSettle();
-    expect(find.text('042613'), findsOneWidget);
+    expect(find.text('042613'), findsNothing);
     await tester.enterText(find.byKey(const Key('account-otp')), '123');
     await tester.ensureVisible(find.byKey(const Key('account-verify-otp')));
     await tester.pumpAndSettle();

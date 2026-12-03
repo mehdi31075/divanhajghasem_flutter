@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,6 +30,8 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
   String? _challenge;
   bool _busy = false;
   String? _error;
+  Timer? _cooldownTimer;
+  int _cooldownRemaining = 0;
 
   @override
   void dispose() {
@@ -36,6 +40,7 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
     _firstName.dispose();
     _lastName.dispose();
     _fatherName.dispose();
+    _cooldownTimer?.cancel();
     super.dispose();
   }
 
@@ -96,8 +101,12 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
     return null;
   }
 
-  Future<void> _requestCode() async {
-    if (!(_mobileForm.currentState?.validate() ?? false)) return;
+  Future<void> _requestCode({bool resend = false}) async {
+    if (resend) {
+      if (_cooldownRemaining > 0) return;
+    } else if (!(_mobileForm.currentState?.validate() ?? false)) {
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -108,15 +117,23 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
       );
       if (!mounted) return;
       final challenge = result['challenge_id'] as String?;
-      final testOtp = result['test_otp'] as String?;
-      if (challenge == null || testOtp == null) {
+      if (challenge == null) {
         setState(() => _error = 'کد ورود از سرور دریافت نشد.');
         return;
       }
+      _cooldownTimer?.cancel();
       setState(() {
         _challenge = challenge;
-        _otp.text = testOtp;
+        _otp.clear();
         _step = _LoginStep.otp;
+        _cooldownRemaining = (result['resend_after'] as num?)?.toInt() ?? 60;
+      });
+      _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) return timer.cancel();
+        setState(() {
+          if (_cooldownRemaining > 0) _cooldownRemaining--;
+          if (_cooldownRemaining == 0) timer.cancel();
+        });
       });
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
@@ -344,14 +361,28 @@ class _AccountLoginDialogState extends State<AccountLoginDialog> {
                 ),
               )
             else if (_step == _LoginStep.otp)
-              Form(
-                key: _otpForm,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: SixSegmentOtpField(
-                  fieldKey: const Key('account-otp'),
-                  controller: _otp,
-                  validator: _validateOtp,
-                ),
+              Column(
+                children: [
+                  Form(
+                    key: _otpForm,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    child: SixSegmentOtpField(
+                      fieldKey: const Key('account-otp'),
+                      controller: _otp,
+                      validator: _validateOtp,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: const Key('account-resend-otp'),
+                    onPressed: _busy || _cooldownRemaining > 0
+                        ? null
+                        : () => _requestCode(resend: true),
+                    child: Text(_cooldownRemaining > 0
+                        ? 'ارسال دوبارهٔ کد پس از $_cooldownRemaining ثانیه'
+                        : 'ارسال دوبارهٔ کد'),
+                  ),
+                ],
               )
             else
               Form(
@@ -569,6 +600,8 @@ class _SixSegmentOtpFieldState extends State<SixSegmentOtpField> {
                     key: widget.fieldKey,
                     controller: widget.controller,
                     focusNode: _focusNode,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    autofocus: true,
                     keyboardType: TextInputType.number,
                     maxLength: 6,
                     textDirection: TextDirection.ltr,
