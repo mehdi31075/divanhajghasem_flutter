@@ -6,6 +6,7 @@ import '../domain/announcement.dart';
 import '../domain/library.dart' show plainHtml;
 import 'account_login_dialog.dart';
 import 'library_reader_screen.dart' show readableHtml;
+import 'media_viewer.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -196,10 +197,15 @@ class _AnnouncementReaderScreenState extends State<AnnouncementReaderScreen> {
                   html,
                   baseUrl: endpoint,
                   customStylesBuilder: resolveCustomFontStyles,
+                  customWidgetBuilder: (element) =>
+                      buildHtmlMediaWidget(context, element),
+                  buildAsync: false,
                   textStyle: TextStyle(
                     fontSize: widget.controller.textSize,
                     height: 1.8,
                   ),
+                  onErrorBuilder: (_, _, _) =>
+                      const Text('تصویر در دسترس نیست.'),
                 ),
               ),
               const SizedBox(height: 24),

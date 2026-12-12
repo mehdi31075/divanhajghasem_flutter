@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -31,6 +31,15 @@
 
   <title>دیوان انصارالحسین(ع)</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* Keep Flutter Web platform views (images and videos) from intercepting
+       Flutter overlay taps, sliders, and zoom gestures. */
+    flt-platform-view,
+    flt-platform-view img,
+    flt-platform-view video {
+      pointer-events: none !important;
+    }
+  </style>
 </head>
 <body>
   <!--

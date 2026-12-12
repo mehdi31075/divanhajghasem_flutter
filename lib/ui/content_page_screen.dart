@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../application/notebook_controller.dart';
 import '../domain/content_page.dart';
 import 'library_reader_screen.dart' show readableHtml;
+import 'media_viewer.dart';
 import 'widgets.dart';
 
 class ContentPageScreen extends StatefulWidget {
@@ -109,6 +110,11 @@ class _ContentPageScreenState extends State<ContentPageScreen> {
                 _page!.htmlBody,
                 widget.controller.library.api.endpoint,
               ),
+              baseUrl: widget.controller.library.api.endpoint,
+              customStylesBuilder: resolveCustomFontStyles,
+              customWidgetBuilder: (element) =>
+                  buildHtmlMediaWidget(context, element),
+              buildAsync: false,
               textStyle: TextStyle(
                 fontSize: widget.controller.textSize,
                 height: 1.9,

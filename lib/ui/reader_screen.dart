@@ -8,6 +8,7 @@ import 'history_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'library_reader_screen.dart' show readableHtml;
+import 'media_viewer.dart';
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({
@@ -228,7 +229,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               _note.body,
                               widget.controller.library.api.endpoint,
                             ),
+                            baseUrl: widget.controller.library.api.endpoint,
                             customStylesBuilder: resolveCustomFontStyles,
+                            customWidgetBuilder: (element) =>
+                                buildHtmlMediaWidget(context, element),
                             textStyle: TextStyle(
                               fontSize: widget.controller.textSize,
                               height: 1.9,
