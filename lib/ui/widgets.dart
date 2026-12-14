@@ -3,41 +3,40 @@ import 'package:html/dom.dart' as dom;
 import 'theme.dart';
 
 Map<String, String>? resolveCustomFontStyles(dom.Element element) {
+  final result = <String, String>{};
+  if (element.localName == 'figure') {
+    result['margin'] = '0';
+    result['padding'] = '0';
+  }
   final style = element.attributes['style'];
-  if (style == null || !style.toLowerCase().contains('font-family')) {
-    return null;
-  }
-  final match = RegExp(
-    r'font-family\s*:\s*([^;]+)',
-    caseSensitive: false,
-  ).firstMatch(style);
-  if (match != null) {
-    final family = match
-        .group(1)!
-        .trim()
-        .replaceAll("'", '')
-        .replaceAll('"', '');
-    final lower = family.toLowerCase();
-    if (lower.contains('nastaliq') || family.contains('نستعلیق')) {
-      return {'font-family': 'IranNastaliq'};
-    }
-    if (lower.contains('nazanin') || family.contains('نازنین')) {
-      return {'font-family': 'BNazanin'};
-    }
-    if (lower.contains('yekan') || family.contains('یکان')) {
-      return {'font-family': 'BYekan'};
-    }
-    if (lower.contains('roya') || family.contains('رویا')) {
-      return {'font-family': 'BRoya'};
-    }
-    if (lower.contains('vazir') || family.contains('وزیر')) {
-      return {'font-family': 'Vazirmatn'};
-    }
-    if (lower.contains('iransans') || family.contains('ایران سنس')) {
-      return {'font-family': 'Vazirmatn'};
+  if (style != null && style.toLowerCase().contains('font-family')) {
+    final match = RegExp(
+      r'font-family\s*:\s*([^;]+)',
+      caseSensitive: false,
+    ).firstMatch(style);
+    if (match != null) {
+      final family = match
+          .group(1)!
+          .trim()
+          .replaceAll("'", '')
+          .replaceAll('"', '');
+      final lower = family.toLowerCase();
+      if (lower.contains('nastaliq') || family.contains('نستعلیق')) {
+        result['font-family'] = 'IranNastaliq';
+      } else if (lower.contains('nazanin') || family.contains('نازنین')) {
+        result['font-family'] = 'BNazanin';
+      } else if (lower.contains('yekan') || family.contains('یکان')) {
+        result['font-family'] = 'BYekan';
+      } else if (lower.contains('roya') || family.contains('رویا')) {
+        result['font-family'] = 'BRoya';
+      } else if (lower.contains('vazir') || family.contains('وزیر')) {
+        result['font-family'] = 'Vazirmatn';
+      } else if (lower.contains('iransans') || family.contains('ایران سنس')) {
+        result['font-family'] = 'Vazirmatn';
+      }
     }
   }
-  return null;
+  return result.isEmpty ? null : result;
 }
 
 class PageBody extends StatelessWidget {

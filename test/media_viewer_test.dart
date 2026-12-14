@@ -29,7 +29,11 @@ void main() {
     expect(formatMediaDuration(const Duration(hours: 1, minutes: 5, seconds: 9)), '۱:۰۵:۰۹');
   });
 
-  testWidgets('announcement reader renders image and video widgets and opens zoomable fullscreen image viewer', (tester) async {
+  testWidgets('announcement reader renders full-width video inside nested figure tags on narrow mobile screen and opens zoomable fullscreen image viewer', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final database = (await tester.runAsync(
       () => NotebookDatabase.open(
         path: inMemoryDatabasePath,
@@ -49,9 +53,11 @@ void main() {
       title: 'اعلام دارای عکس و ویدیو',
       subtitle: 'تست رسانه',
       htmlBody:
+          '<figure class="media"><figure class="media"><figure class="media"><p>'
+          '<video controls="" playsinline="" preload="metadata" src="/upload/news-media/clip.mp4"></video>'
+          '</p></figure></figure></figure>'
           '<p>متن اعلامیه</p>'
-          '<p><img src="/upload/news-media/sample.jpg" alt="تصویر مراسم"></p>'
-          '<p><video controls><source src="/upload/news-media/clip.mp4" type="video/mp4"></video></p>',
+          '<figure class="image"><img src="/upload/news-media/sample.jpg" alt="تصویر مراسم"></figure>',
       createdAt: DateTime(2026, 11, 20),
       updatedAt: DateTime(2026, 11, 20),
     );
@@ -69,6 +75,7 @@ void main() {
 
     expect(find.byType(InlineMediaImage), findsOneWidget);
     expect(find.byType(InlineMediaVideo), findsOneWidget);
+    expect(tester.getSize(find.byType(InlineMediaVideo)).width, greaterThanOrEqualTo(300));
     expect(find.text('بزرگ‌نمایی'), findsOneWidget);
 
     await tester.tap(find.text('بزرگ‌نمایی'));

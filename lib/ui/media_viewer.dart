@@ -564,71 +564,89 @@ class _InlineMediaVideoState extends State<InlineMediaVideo> {
     final controller = _controller;
 
     return SelectionContainer.disabled(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: ColoredBox(
-            color: Colors.black,
-            child: _initializing
-                ? const AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(color: Colors.white),
-                          SizedBox(height: 12),
-                          Text(
-                            'در حال بارگذاری ویدیو…',
-                            style: TextStyle(color: Colors.white70, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : (_failed || controller == null || !controller.value.isInitialized)
-                    ? AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.videocam_off_outlined,
-                                color: Colors.white70,
-                                size: 36,
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'این ویدیو در دسترس نیست.',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                              const SizedBox(height: 8),
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.white,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final fallbackWidth =
+              (MediaQuery.sizeOf(context).width - 40).clamp(240.0, 720.0);
+          final targetWidth =
+              constraints.hasBoundedWidth && constraints.maxWidth > 200
+                  ? constraints.maxWidth
+                  : fallbackWidth;
+          return SizedBox(
+            width: targetWidth,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: _initializing
+                      ? const AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(color: Colors.white),
+                                SizedBox(height: 12),
+                                Text(
+                                  'در حال بارگذاری ویدیو…',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                                onPressed: _initController,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('تلاش دوباره'),
+                              ],
+                            ),
+                          ),
+                        )
+                      : (_failed ||
+                              controller == null ||
+                              !controller.value.isInitialized)
+                          ? AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.videocam_off_outlined,
+                                      color: Colors.white70,
+                                      size: 36,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'این ویدیو در دسترس نیست.',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      onPressed: _initController,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text('تلاش دوباره'),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : _inFullscreen
-                        ? const AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: ColoredBox(color: Colors.black),
-                          )
-                        : _VideoPlayerSurface(
-                            controller: controller,
-                            isFullscreen: false,
-                            onToggleFullscreen: _openFullscreen,
-                          ),
-          ),
-        ),
+                            )
+                          : _inFullscreen
+                              ? const AspectRatio(
+                                  aspectRatio: 16 / 9,
+                                  child: ColoredBox(color: Colors.black),
+                                )
+                              : _VideoPlayerSurface(
+                                  controller: controller,
+                                  isFullscreen: false,
+                                  onToggleFullscreen: _openFullscreen,
+                                ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
